@@ -144,11 +144,7 @@ function formatCountdown(expiresAt: string) {
 		</header>
 
 		<p v-if="session.targetNickname">Alvo: <strong>{{ session.targetNickname }}</strong></p>
-		<p v-if="session.gangName">Gangue: <strong>{{ session.gangName }}</strong></p>
-		<p v-if="session.investmentName">
-			Investimento: <strong>{{ session.investmentName }}</strong>
-			<span v-if="session.investmentYield"> · Rendimento: {{ formatMoney(session.investmentYield) }}</span>
-		</p>
+		<p v-if="session.investmentName">Investimento: <strong>{{ session.investmentName }}</strong></p>
 
 		<div class="multiplayer-card__participant-wrapper">
 			<p class="multiplayer-card__count">

@@ -11,8 +11,10 @@ export const resolvers: {
 	Query: Record<string, ResolverFn>;
 	Mutation: Record<string, ResolverFn>;
 	UserDetail: Record<string, ResolverFn>;
+	MultiplayerSession: Record<string, ResolverFn>;
 } = {
 	UserDetail: userResolvers.UserDetail,
+	MultiplayerSession: meResolvers.MultiplayerSession,
 	Query: {
 		...meResolvers.Query,
 		...userResolvers.Query,

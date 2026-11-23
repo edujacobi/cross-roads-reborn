@@ -13,8 +13,24 @@ import { GangBaseId } from "#core/types/GangBases";
 import { GangColorId } from "#core/types/GangColors";
 import { GangRecruitmentType } from "#core/types/GangRecruitment";
 import { getWeeklyTarget } from "#core/types/Heist";
+import { MultiplayerSession } from "#core/models/MultiplayerSession";
 
 describe("GraphQL schema", () => {
+	it("only exposes investment yield to the session target", () => {
+		const resolveInvestmentYield = resolvers.MultiplayerSession.investmentYield;
+		const session = { targetId: "defender", investmentYield: 25_000 };
+
+		expect(MultiplayerSession.GetInvestmentYieldForViewer(session, "defender")).toBe(25_000);
+		expect(MultiplayerSession.GetInvestmentYieldForViewer(session, "attacker")).toBeNull();
+		expect(resolveInvestmentYield(session, {}, {
+			user: { userId: "defender", username: "Defender", avatar: null, role: "PLAYER", situationId: 0 },
+		})).toBe(25_000);
+		expect(resolveInvestmentYield(session, {}, {
+			user: { userId: "attacker", username: "Attacker", avatar: null, role: "PLAYER", situationId: 0 },
+		})).toBeNull();
+		expect(resolveInvestmentYield(session, {}, { user: null })).toBeNull();
+	});
+
 	it("routes gang recruitment queries to their authenticated resolvers", async () => {
 		const schema = createSchema({ typeDefs, resolvers });
 

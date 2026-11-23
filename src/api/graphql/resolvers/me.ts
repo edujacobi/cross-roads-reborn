@@ -129,7 +129,26 @@ async function mapItemDetails(item: Items) {
 export const meResolvers: {
 	Query: Record<string, ResolverFn>;
 	Mutation: Record<string, ResolverFn>;
+	MultiplayerSession: Record<string, ResolverFn>;
 } = {
+	MultiplayerSession: {
+		investmentYield: (session, _args, context) => {
+			if (
+				typeof session !== "object" ||
+				session === null ||
+				!("targetId" in session) ||
+				!("investmentYield" in session)
+			) {
+				return null;
+			}
+			const { targetId, investmentYield } = session;
+			if ((typeof targetId !== "string" && targetId !== null) || typeof investmentYield !== "number") return null;
+			return MultiplayerSession.GetInvestmentYieldForViewer(
+				{ targetId, investmentYield },
+				context.user?.userId ?? null,
+			);
+		},
+	},
 	Query: {
 		me: (_: unknown, __: unknown, context: GraphQLContext) => {
 			return context.user;

@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { MultiplayerSession } from "#core/models/MultiplayerSession";
+import { MultiplayerSession, type MultiplayerSessionView } from "#core/models/MultiplayerSession";
 import { logger } from "#shared/log";
 import { getSseUser, isSseResponseOpen, openSseResponse } from "#api/sse/shared";
 
@@ -20,9 +20,13 @@ async function handleMultiplayerSessions(req: FastifyRequest, reply: FastifyRepl
 		unsubscribe?.();
 	};
 	const visibleSessionIds = new Set<string>();
+	const sessionForViewer = (session: MultiplayerSessionView): MultiplayerSessionView => ({
+		...session,
+		investmentYield: MultiplayerSession.GetInvestmentYieldForViewer(session, user.Id),
+	});
 	unsubscribe = MultiplayerSession.Subscribe(user.Id, user.GangId, session => {
 		try {
-			if (isSseResponseOpen(reply)) sendEvent({ type: "session-updated", session });
+			if (isSseResponseOpen(reply)) sendEvent({ type: "session-updated", session: sessionForViewer(session) });
 		}
 		catch (error) {
 			logger.warn(`Failed to stream multiplayer session ${session.id} to user ${user.Id}: ${error}`);
@@ -55,7 +59,7 @@ async function handleMultiplayerSessions(req: FastifyRequest, reply: FastifyRepl
 	try {
 		for (const session of MultiplayerSession.GetVisibleSessions(user.Id, user.GangId)) {
 			visibleSessionIds.add(session.id);
-			sendEvent({ type: "session-updated", session });
+			sendEvent({ type: "session-updated", session: sessionForViewer(session) });
 		}
 		await new Promise<void>(resolve => {
 			reply.raw.once("close", resolve);

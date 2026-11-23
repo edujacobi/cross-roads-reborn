@@ -301,6 +301,13 @@ export class MultiplayerSession {
 			.map(session => this.ToView(session));
 	}
 
+	static GetInvestmentYieldForViewer(
+		session: Pick<MultiplayerSessionView, "targetId" | "investmentYield">,
+		userId: string | null,
+	): number | null {
+		return userId !== null && session.targetId === userId ? session.investmentYield : null;
+	}
+
 	static GetVisibleSession(sessionId: string, userId: string, gangId: number | null): MultiplayerSessionView | null {
 		const session = this.sessions.get(sessionId);
 		return session && this.IsVisibleTo(session, userId, gangId) ? this.ToView(session) : null;
