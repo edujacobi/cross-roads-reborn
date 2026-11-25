@@ -2,7 +2,7 @@
 	setup
 	lang="ts"
 >
-import { AlertTriangle, CheckCircle2, Info, OctagonAlert, X } from "@lucide/vue";
+import { AlertTriangle, CheckCircle2, Info, OctagonAlert } from "@lucide/vue";
 import { onBeforeUnmount, watch } from "vue";
 
 const { toasts, dismissToast } = useToast();
@@ -69,17 +69,6 @@ onBeforeUnmount(() => {
 					aria-hidden="true"
 				/>
 				<p class="toast__text">{{ toast.text }}</p>
-				<button
-					class="toast__close"
-					type="button"
-					aria-label="Fechar notificação"
-					@click="dismissToast(toast.id)"
-				>
-					<X
-						:size="16"
-						aria-hidden="true"
-					/>
-				</button>
 			</div>
 		</TransitionGroup>
 	</div>
@@ -106,10 +95,12 @@ onBeforeUnmount(() => {
 }
 
 .toast {
+	$py: $spacing-md;
+	$px: calc($py + (1lh - 1cap) / 2);
 	display: flex;
-	align-items: center;
-	gap: $spacing-sm;
-	padding: $spacing-md;
+	align-items: start;
+	gap: $px;
+	padding: $py $px;
 	border: 1px solid $border-subtle;
 	border-radius: $radius-sm;
 	background: $bg-card;
@@ -133,8 +124,12 @@ onBeforeUnmount(() => {
 	}
 
 	&__icon {
-		flex: none;
+		$size: 1.2em;
+		width: $size;
+		height: $size;
 		color: $text-secondary;
+		margin-block: calc((1lh - $size) / 2);
+		margin-inline: calc((1cap - $size) / 2);
 	}
 
 	&--success &__icon {
@@ -161,28 +156,6 @@ onBeforeUnmount(() => {
 		margin: 0;
 		font-size: $font-size-14;
 		overflow-wrap: anywhere;
-	}
-
-	&__close {
-		display: inline-flex;
-		flex: none;
-		align-items: center;
-		justify-content: center;
-		padding: $spacing-xs;
-		border: 0;
-		border-radius: $radius-xs;
-		background: transparent;
-		color: $text-secondary;
-		cursor: pointer;
-
-		&:hover {
-			background: $bg-card-hover;
-			color: $text-primary;
-		}
-
-		&:focus-visible {
-			@include focus-outline($color-brand, 2px);
-		}
 	}
 }
 
