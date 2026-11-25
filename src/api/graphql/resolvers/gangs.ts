@@ -7,6 +7,8 @@ import { UserRepository } from "#core/repositories/UserRepository";
 import { AvatarDecorationList } from "#core/types/AvatarDecorations";
 import { BackgroundDecorationList } from "#core/types/BackgroundDecorations";
 import { Language } from "#core/models/Language";
+import { NotificationHistory } from "#core/models/NotificationHistory";
+import { NotificationType } from "#core/types/Notifications";
 import { Gang, GangImportFailureReason, GangPermission } from "#core/models/Gang";
 import { User } from "#core/models/User";
 import { GangBases, GangBaseId } from "#core/types/GangBases";
@@ -881,7 +883,7 @@ export const gangResolvers: {
 				return { success: false, message: "Aguarde antes de enviar outro convite para este usuário." };
 			}
 
-			const strings = {
+			const localizedStrings = {
 				[Language.English]: {
 					invitation: `You were invited to join **${gang.Name} [${gang.Acronym}]**.`,
 					accept: "Accept",
@@ -909,7 +911,8 @@ export const gangResolvers: {
 					failed: "La invitación ya no es válida.",
 					expired: "La invitación a la cuadrilla expiró.",
 				},
-			}[targetUser.Language];
+			};
+			const strings = localizedStrings[targetUser.Language];
 
 			const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
 				new ButtonBuilder().setCustomId("accept").setLabel(strings.accept).setStyle(ButtonStyle.Success),
@@ -917,6 +920,7 @@ export const gangResolvers: {
 			);
 			inviteCooldown.set(targetUser.Id, Date.now());
 			let invitation: Message;
+			await NotificationHistory.Record(targetUser.Id, localizedStrings[Language.Portuguese].invitation, undefined, NotificationType.Gang);
 			try {
 				const discordUser = await client.users.fetch(targetUser.Id);
 				invitation = await discordUser.send({ content: strings.invitation, components: [row] });

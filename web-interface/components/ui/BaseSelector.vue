@@ -261,6 +261,7 @@ watch(isOpen, (open) => {
 		&.row {
 			flex-direction: column;
 			align-items: flex-start;
+			width: 100%;
 		}
 	}
 

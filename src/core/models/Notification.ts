@@ -10,36 +10,23 @@ import { sendPrivateMessage } from "#bot/utils/discordInteractions";
 import { CrColors } from "#bot/utils/colors";
 import { getJobClassModifier } from "#core/types/Classes";
 import { Colors } from "discord.js";
+import { NotificationType } from "#core/types/Notifications";
 
-export enum NotificationType {
-	Daily = 1,
-	Job,
-	RobAgain,
-	Free,
-	Hospital,
-	AlmsGive,
-	AlmsReceive,
-	Scavenge,
-	BeatAgain,
-	HorseRace,
-	GangDepositAgain,
-	InvestmentYield,
-	InvestmentExpired,
-	Vote,
-}
+export { NotificationType } from "#core/types/Notifications";
 
 const NotificationMapper = {
+	[NotificationType.Other]: "Other",
 	[NotificationType.Daily]: "Daily",
 	[NotificationType.Job]: "Job",
-	[NotificationType.RobAgain]: "Rob Again",
+	[NotificationType.Robbery]: "Robbery",
 	[NotificationType.Free]: "Free",
 	[NotificationType.Hospital]: "Hospital",
 	[NotificationType.AlmsGive]: "Alms Give",
 	[NotificationType.AlmsReceive]: "Alms Receive",
 	[NotificationType.Scavenge]: "Scavenge",
-	[NotificationType.BeatAgain]: "Beat Again",
-	[NotificationType.HorseRace]: "Horse Race",
-	[NotificationType.GangDepositAgain]: "Gang Deposit Again",
+	[NotificationType.BeatUp]: "Beat Up",
+	[NotificationType.Casino]: "Casino",
+	[NotificationType.Gang]: "Gang",
 	[NotificationType.InvestmentYield]: "Investment Yield",
 	[NotificationType.InvestmentExpired]: "Investment Expired",
 	[NotificationType.Vote]: "Top.gg Vote",
@@ -96,10 +83,10 @@ export class Notification {
 	}
 
 	static async RobAgain(user: User) {
-		await Notification.Dismiss(user.Id, NotificationType.RobAgain);
+		await Notification.Dismiss(user.Id, NotificationType.Robbery);
 		const notification = new Notification();
 		notification.UserId = user.Id;
-		notification.Type = NotificationType.RobAgain;
+		notification.Type = NotificationType.Robbery;
 		notification.Date = user.Wanted.Time;
 		await notification.Create();
 	}
@@ -150,19 +137,19 @@ export class Notification {
 	}
 
 	static async BeatAgain(user: User) {
-		await Notification.Dismiss(user.Id, NotificationType.BeatAgain);
+		await Notification.Dismiss(user.Id, NotificationType.BeatUp);
 		const notification = new Notification();
 		notification.UserId = user.Id;
-		notification.Type = NotificationType.BeatAgain;
+		notification.Type = NotificationType.BeatUp;
 		notification.Date = user.BeatUp.Time;
 		await notification.Create();
 	}
 
 	static async GangDepositAgain(user: User, nextDeposit: Date) {
-		await Notification.Dismiss(user.Id, NotificationType.GangDepositAgain);
+		await Notification.Dismiss(user.Id, NotificationType.Gang);
 		const notification = new Notification();
 		notification.UserId = user.Id;
-		notification.Type = NotificationType.GangDepositAgain;
+		notification.Type = NotificationType.Gang;
 		notification.Date = nextDeposit;
 		await notification.Create();
 	}
@@ -182,27 +169,33 @@ export class Notification {
 		await notification.Create();
 	}
 
-	static async InvestmentYield(user: User, investmentName: string, payout: number, feeAmount?: number, feePercent?: number) {
+	static async InvestmentYield(user: User, investmentName: string, portugueseName: string, payout: number, feeAmount?: number, feePercent?: number) {
 		const s = Strings[user.Language];
 		let text = s.investmentYield(investmentName, formatMoney(payout, user.Language));
+		let portugueseBody = Strings[Language.Portuguese].investmentYield(portugueseName, formatMoney(payout, Language.Portuguese));
 		if (feeAmount && feePercent) {
 			text += `\n-# ${EmoteString.Henchman} ${s.henchmanFeeInfo(formatMoney(feeAmount, user.Language), feePercent)}`;
+			portugueseBody += `\n-# ${EmoteString.Henchman} ${Strings[Language.Portuguese].henchmanFeeInfo(formatMoney(feeAmount, Language.Portuguese), feePercent)}`;
 		}
-		await sendPrivateMessage(user.Id, text, CrColors.Investment, formatMoney(user.Money, user.Language));
+		portugueseBody += `\n${formatMoney(user.Money, Language.Portuguese)}`;
+		await sendPrivateMessage(user.Id, text, portugueseBody, CrColors.Investment, formatMoney(user.Money, user.Language), NotificationType.InvestmentYield);
 	}
 
-	static async InvestmentExpired(user: User, investmentName: string, payout: number, feeAmount?: number, feePercent?: number) {
+	static async InvestmentExpired(user: User, investmentName: string, portugueseName: string, payout: number, feeAmount?: number, feePercent?: number) {
 		const s = Strings[user.Language];
 		let text = s.investmentExpired(investmentName, formatMoney(payout, user.Language));
+		let portugueseBody = Strings[Language.Portuguese].investmentExpired(portugueseName, formatMoney(payout, Language.Portuguese));
 		if (feeAmount && feePercent) {
 			text += `\n-# ${EmoteString.Henchman} ${s.henchmanFeeInfo(formatMoney(feeAmount, user.Language), feePercent)}`;
+			portugueseBody += `\n-# ${EmoteString.Henchman} ${Strings[Language.Portuguese].henchmanFeeInfo(formatMoney(feeAmount, Language.Portuguese), feePercent)}`;
 		}
-		await sendPrivateMessage(user.Id, text, CrColors.Investment, formatMoney(user.Money, user.Language));
+		portugueseBody += `\n${formatMoney(user.Money, Language.Portuguese)}`;
+		await sendPrivateMessage(user.Id, text, portugueseBody, CrColors.Investment, formatMoney(user.Money, user.Language), NotificationType.InvestmentExpired);
 	}
 
 	static async VipGift(receiver: User, giver: User, days: number) {
 		const s = Strings[receiver.Language];
-		await sendPrivateMessage(receiver.Id, s.vipGift(giver.Nickname, days), Colors.Gold);
+		await sendPrivateMessage(receiver.Id, s.vipGift(giver.Nickname, days), Strings[Language.Portuguese].vipGift(giver.Nickname, days), Colors.Gold);
 	}
 
 	static async HasNotificationsToSend(time: Date) {
@@ -286,9 +279,10 @@ export class Notification {
 					}
 
 					const s = Strings[user.Language];
+					const portuguese = Strings[Language.Portuguese];
 
 					if (notification.Type == NotificationType.Daily) {
-						await sendPrivateMessage(user.Id, s.daily);
+						await sendPrivateMessage(user.Id, s.daily, portuguese.daily, undefined, "", notification.Type);
 					}
 
 					else if (notification.Type == NotificationType.Job) {
@@ -297,50 +291,50 @@ export class Notification {
 							const userClassModifier = getJobClassModifier(user.Class);
 							const salary = Math.floor(job.Salary * userClassModifier);
 							await user.EndJob();
-							await sendPrivateMessage(user.Id, s.job(job.Description[user.Language], salary), CrColors.Jobs, formatMoney(user.Money, user.Language));
+							await sendPrivateMessage(user.Id, s.job(job.Description[user.Language], salary), `${portuguese.job(job.Description[Language.Portuguese], salary)}\n${formatMoney(user.Money, Language.Portuguese)}`, CrColors.Jobs, formatMoney(user.Money, user.Language), notification.Type);
 						}
 					}
 
-					else if (notification.Type == NotificationType.RobAgain) {
-						await sendPrivateMessage(user.Id, s.robAgain, CrColors.Robbery);
+					else if (notification.Type == NotificationType.Robbery) {
+						await sendPrivateMessage(user.Id, s.robAgain, portuguese.robAgain, CrColors.Robbery, "", notification.Type);
 					}
 
 					else if (notification.Type == NotificationType.Free) {
-						await sendPrivateMessage(user.Id, s.free, CrColors.Police);
+						await sendPrivateMessage(user.Id, s.free, portuguese.free, CrColors.Police, "", notification.Type);
 					}
 
 					else if (notification.Type == NotificationType.Hospital) {
-						await sendPrivateMessage(user.Id, s.hospital, CrColors.Hospital);
+						await sendPrivateMessage(user.Id, s.hospital, portuguese.hospital, CrColors.Hospital, "", notification.Type);
 					}
 
 					else if (notification.Type == NotificationType.AlmsGive) {
-						await sendPrivateMessage(user.Id, s.almsGive, CrColors.Default);
+						await sendPrivateMessage(user.Id, s.almsGive, portuguese.almsGive, CrColors.Default, "", notification.Type);
 					}
 
 					else if (notification.Type == NotificationType.AlmsReceive) {
-						await sendPrivateMessage(user.Id, s.almsReceive, CrColors.Default);
+						await sendPrivateMessage(user.Id, s.almsReceive, portuguese.almsReceive, CrColors.Default, "", notification.Type);
 					}
 
 					else if (notification.Type == NotificationType.Scavenge) {
-						await sendPrivateMessage(user.Id, s.scavenge, CrColors.Scavenge);
+						await sendPrivateMessage(user.Id, s.scavenge, portuguese.scavenge, CrColors.Scavenge, "", notification.Type);
 					}
 
-					else if (notification.Type == NotificationType.BeatAgain) {
-						await sendPrivateMessage(user.Id, s.beatAgain, CrColors.BeatUp);
+					else if (notification.Type == NotificationType.BeatUp) {
+						await sendPrivateMessage(user.Id, s.beatAgain, portuguese.beatAgain, CrColors.BeatUp, "", notification.Type);
 					}
 
-					else if (notification.Type == NotificationType.HorseRace) {
-						await sendPrivateMessage(user.Id, s.horseRace, CrColors.Casino);
+					else if (notification.Type == NotificationType.Casino) {
+						await sendPrivateMessage(user.Id, s.horseRace, portuguese.horseRace, CrColors.Casino, "", notification.Type);
 					}
 
-					else if (notification.Type == NotificationType.GangDepositAgain) {
+					else if (notification.Type == NotificationType.Gang) {
 						if (user.GangId !== null) {
-							await sendPrivateMessage(user.Id, s.gangDepositAgain);
+							await sendPrivateMessage(user.Id, s.gangDepositAgain, portuguese.gangDepositAgain, undefined, "", notification.Type);
 						}
 					}
 
 					else if (notification.Type == NotificationType.Vote) {
-						await sendPrivateMessage(user.Id, s.vote, CrColors.Default);
+						await sendPrivateMessage(user.Id, s.vote, portuguese.vote, CrColors.Default, "", notification.Type);
 					}
 
 					else {

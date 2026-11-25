@@ -1940,3 +1940,35 @@ mutation ResolveGangJoinRequest($gangId: ID!, $requestId: ID!, $accept: Boolean!
 		message
 	}
 }
+
+query GetNotificationUnreadCount {
+	notificationUnreadCount
+}
+
+query GetMyNotifications($limit: Int!, $offset: Int!, $type: Int) {
+	myNotifications(limit: $limit, offset: $offset, type: $type) {
+		entries {
+			id
+			body
+			type
+			createdAt
+			readAt
+		}
+		total
+		unreadCount
+	}
+}
+
+mutation MarkNotificationRead($id: ID!) {
+	markNotificationRead(id: $id) {
+		success
+		unreadCount
+	}
+}
+
+mutation MarkAllNotificationsRead {
+	markAllNotificationsRead {
+		success
+		unreadCount
+	}
+}

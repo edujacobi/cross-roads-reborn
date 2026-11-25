@@ -9,6 +9,7 @@ import { ItemList } from "#core/types/Items";
 import { HeistMissionId } from "#core/types/Heist";
 import { BundleId, GangBaseId, ItemId } from "#core/types/Ids";
 import { globalStrings, Language } from "#core/models/Language";
+import { NotificationType } from "#core/types/Notifications";
 
 const {
 	mockRandomInt,
@@ -24,6 +25,7 @@ const {
 	mockCasinoCanPlay,
 	mockCasinoStart,
 	mockWebPushSend,
+	mockRecord,
 	mockRepository,
 	mockGetGangByUserId,
 	mockInvestmentValidation,
@@ -45,6 +47,7 @@ const {
 	mockCasinoCanPlay: vi.fn(),
 	mockCasinoStart: vi.fn(),
 	mockWebPushSend: vi.fn(),
+	mockRecord: vi.fn(),
 	mockRepository: {
 		Create: vi.fn(),
 		Update: vi.fn(),
@@ -60,7 +63,8 @@ vi.mock("node:crypto", async importOriginal => {
 	return { ...actual, randomInt: mockRandomInt };
 });
 
-vi.mock("#core/models/BeatUp", () => ({
+vi.mock("#core/models/BeatUp", async importOriginal => ({
+	...await importOriginal<typeof import("#core/models/BeatUp")>(),
 	BeatUp: class {
 		CanBeatUser() {
 			return mockCanBeatUser();
@@ -77,7 +81,8 @@ vi.mock("#core/models/BeatUp", () => ({
 	},
 }));
 
-vi.mock("#core/models/strategies/robbery/UserRobberyStrategy", () => ({
+vi.mock("#core/models/strategies/robbery/UserRobberyStrategy", async importOriginal => ({
+	...await importOriginal<typeof import("#core/models/strategies/robbery/UserRobberyStrategy")>(),
 	UserRobberyStrategy: class {
 		CanRob() {
 			return mockCanRob();
@@ -148,6 +153,10 @@ vi.mock("#core/models/WebPush", () => ({
 	WebPush: { Send: mockWebPushSend },
 }));
 
+vi.mock("#core/models/NotificationHistory", () => ({
+	NotificationHistory: { Record: mockRecord },
+}));
+
 function makeUser(id: string): User {
 	const user = new User(id);
 	user.Nickname = `Player ${id}`;
@@ -209,6 +218,7 @@ describe("Multiplayer sessions", () => {
 		mockCasinoCanPlay.mockResolvedValue({ canPlay: true, message: "" });
 		mockCasinoStart.mockResolvedValue(true);
 		mockWebPushSend.mockReset().mockResolvedValue(undefined);
+		mockRecord.mockReset().mockResolvedValue(undefined);
 		await MultiplayerSession.Stop();
 	});
 
@@ -284,6 +294,13 @@ describe("Multiplayer sessions", () => {
 				urgency: "high",
 			}),
 		);
+		expect(mockRecord).toHaveBeenCalledExactlyOnceWith(
+			defender.Id,
+			expect.stringContaining(`Player ${attacker.Id} está tentando`),
+			`multiplayer:${started.session.id}:${kind}:defender`,
+			isBeatUp ? NotificationType.BeatUp : NotificationType.Robbery,
+		);
+		expect(mockRecord.mock.invocationCallOrder[0]).toBeLessThan(mockWebPushSend.mock.invocationCallOrder[0]);
 	});
 
 	it("keeps a duel active when push delivery fails", async () => {
@@ -293,6 +310,66 @@ describe("Multiplayer sessions", () => {
 		await Promise.resolve();
 
 		expect(started.success).toBe(true);
+	});
+
+	it("captures the defender event before publishing it to Discord subscribers", async () => {
+		let finishRecord!: () => void;
+		mockRecord.mockReturnValueOnce(new Promise<void>(resolve => {
+			finishRecord = resolve;
+		}));
+		const listener = vi.fn();
+		const unsubscribe = MultiplayerSession.SubscribeAll(listener);
+		const defender = makeUser("defender");
+		defender.Language = Language.English;
+		const started = MultiplayerSession.StartBeatUp(makeUser("attacker"), defender, false);
+		await vi.waitFor(() => expect(mockRecord).toHaveBeenCalledOnce());
+		expect(mockRecord).toHaveBeenCalledWith(defender.Id, expect.stringContaining("está tentando espancar você"), expect.any(String), NotificationType.BeatUp);
+		expect(listener).not.toHaveBeenCalled();
+		expect(mockWebPushSend).not.toHaveBeenCalled();
+		finishRecord();
+		expect((await started).success).toBe(true);
+		expect(listener).toHaveBeenCalledOnce();
+		expect(mockWebPushSend).toHaveBeenCalledOnce();
+		unsubscribe();
+	});
+
+	it.each([
+		["beatUp", true, "Você foi espancado"],
+		["beatUp", false, "Ele ficará hospitalizado"],
+		["userRobbery", true, "Você foi roubado"],
+		["userRobbery", false, "a polícia o capturou"],
+	] as const)("archives a Portuguese %s result (success=%s) once before publishing completion", async (kind, success, text) => {
+		const attacker = makeUser("attacker");
+		const defender = makeUser("defender");
+		defender.Language = Language.English;
+		mockBeatUpResolve.mockResolvedValue({
+			success, defenderHospitalTime: new Date(), attackerHospitalTime: new Date(),
+		});
+		mockRobberyResolve.mockResolvedValue({
+			success, moneyRobbed: 1_000, attackerPrisonTime: new Date(),
+			willBeBeatenUp: true, defenderHospitalTime: new Date(),
+		});
+		const started = kind === "beatUp"
+			? await MultiplayerSession.StartBeatUp(attacker, defender, false, success ? "discord" : "web")
+			: await MultiplayerSession.StartUserRobbery(attacker, defender, false, success ? "discord" : "web");
+		expect(started.success).toBe(true);
+		if (!started.success) return;
+		const completed = vi.fn();
+		const unsubscribe = MultiplayerSession.SubscribeAll(view => {
+			if (view.phase === "completed") completed();
+		});
+		await MultiplayerSession.Respond(started.session.id, defender.Id, "nothing");
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(mockRecord).toHaveBeenCalledTimes(2);
+		expect(mockRecord).toHaveBeenLastCalledWith(
+			defender.Id, expect.stringContaining(text),
+			`multiplayer:${started.session.id}:${kind}:defender:result`,
+			kind === "beatUp" ? NotificationType.BeatUp : NotificationType.Robbery,
+		);
+		expect(mockRepository.Finish.mock.invocationCallOrder[0]).toBeLessThan(mockRecord.mock.invocationCallOrder[1]);
+		expect(mockRecord.mock.invocationCallOrder[1]).toBeLessThan(completed.mock.invocationCallOrder[0]);
+		expect(mockBeatUpRelease.mock.calls.length + mockRobberyRelease.mock.calls.length).toBe(1);
+		unsubscribe();
 	});
 
 	it("includes grenade use in defender-visible duel details", async () => {
@@ -505,6 +582,10 @@ describe("Multiplayer sessions", () => {
 				ttlSeconds: 60,
 				urgency: "high",
 			}),
+		);
+		expect(mockRecord).toHaveBeenCalledExactlyOnceWith(
+			defender.Id, expect.stringContaining("A gangue Gang está atacando seu investimento Bar."),
+			`multiplayer:${started.session.id}:investmentRobbery:defender`, NotificationType.Robbery,
 		);
 	});
 

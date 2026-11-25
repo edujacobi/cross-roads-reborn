@@ -1,4 +1,5 @@
 import { CustomContainerBuilder } from "#bot/ui/builders/CustomContainerBuilder";
+import { getClient } from "#bot/client";
 import { DEFAULT_GANG_IMAGE } from "#bot/ui/builders/GangImageCanvasBuilder";
 import { ProgressBarCanvasBuilder } from "#bot/ui/builders/ProgressBarCanvasBuilder";
 import { createButtonCollector, disableButtons } from "#bot/utils/collectors";
@@ -27,6 +28,7 @@ import { User } from "#core/models/User";
 import { GangBaseId, GangBases, type GangModifier, getGangBases } from "#core/types/GangBases";
 import { GangColor, type GangColorId, type IGangColor } from "#core/types/GangColors";
 import { InvestmentList } from "#core/types/Investments";
+import { NotificationType } from "#core/types/Notifications";
 import { addHours, isFuture } from "date-fns";
 import {
 	ActionRowBuilder,
@@ -76,7 +78,10 @@ Gang.Notifier = async (userId: string, gangInfo: {
 	return await sendComplexPrivateMessage(userId, {
 		components: [container],
 		flags: [MessageFlags.IsComponentsV2],
-	});
+	}, [
+		typeof message === "string" ? message : message[Language.Portuguese],
+		`${sender ? `${sender.GetNameWithImage()} • ` : ""}${gangInfo.name} (${gangInfo.acronym})${specialMessage ? ` • ${typeof specialMessage === "string" ? specialMessage : specialMessage[Language.Portuguese]}` : ""}`,
+	].join("\n"), NotificationType.Gang);
 };
 
 enum CommandOption {
@@ -1339,7 +1344,7 @@ module.exports = {
 					}),
 				],
 				flags: [MessageFlags.IsComponentsV2],
-			});
+			}, `${GangStrings[Language.Portuguese].invitation.description(gang.Name, gang.Acronym, gang.GetJoinCost())}\n${GangStrings[Language.Portuguese].invitation.footer}`, NotificationType.Gang);
 
 			const collector = response?.createMessageComponentCollector({
 				filter: (i: MessageComponentInteraction) => i.user.id === target.Id,
@@ -1354,6 +1359,8 @@ module.exports = {
 				try {
 					let descriptionPrivate = "";
 					let descriptionChannel = "";
+					let portugueseDescription = "";
+					const portuguese = GangStrings[Language.Portuguese];
 
 					responded = true;
 
@@ -1366,6 +1373,7 @@ module.exports = {
 						if (target.Money < joinCost) {
 							descriptionPrivate = sT.notEnoughMoney.private(gang.Name, gang.Acronym, joinCost);
 							descriptionChannel = sI.notEnoughMoney.channel(target.GetNameWithImage());
+							portugueseDescription = portuguese.notEnoughMoney.channel(target.GetNameWithImage());
 						}
 						else {
 							const success = await gang.AcceptInvite(target);
@@ -1373,16 +1381,19 @@ module.exports = {
 							if (!success) {
 								descriptionPrivate = sT.notSuccess.private(gang.Name, gang.Acronym);
 								descriptionChannel = sI.notSuccess.channel(target.GetNameWithImage());
+								portugueseDescription = portuguese.notSuccess.channel(target.GetNameWithImage());
 							}
 							else {
 								descriptionPrivate = sT.success.private(gang.Name, gang.Acronym);
 								descriptionChannel = sI.success.channel(target.GetNameWithImage());
+								portugueseDescription = portuguese.success.channel(target.GetNameWithImage());
 							}
 						}
 					}
 					else if (btn.customId === "decline") {
 						descriptionPrivate = sT.decline.private(gang.Name, gang.Acronym);
 						descriptionChannel = sI.decline.channel(target.GetNameWithImage());
+						portugueseDescription = portuguese.decline.channel(target.GetNameWithImage());
 					}
 
 					await response?.edit({
@@ -1401,7 +1412,7 @@ module.exports = {
 							}),
 						],
 						flags: [MessageFlags.IsComponentsV2],
-					});
+					}, `${portugueseDescription}\n${gang.Name}`, NotificationType.Gang);
 				}
 				catch (error) {
 					Log.Error(`Failed to process gang invitation response: ${error}`);
@@ -1428,7 +1439,7 @@ module.exports = {
 							}),
 						],
 						flags: [MessageFlags.IsComponentsV2],
-					});
+					}, `${GangStrings[Language.Portuguese].timeout.channel(target.GetNameWithImage(), gang.Name, gang.Acronym)}\n${gang.Name}`, NotificationType.Gang);
 				}
 				catch (error) {
 					Log.Error(`Failed to process gang invitation timeout: ${error}`);
@@ -3169,10 +3180,16 @@ async function runInvestmentRobberySession(
 				text: `${defenderStrings.nextYield}: ${formatMoney(view.investmentYield ?? defender.Investment.AccumulatedYield, defender.Language)}`,
 			});
 
-		defenderMessage = await sendComplexPrivateMessage(defender.Id, {
-			components: [container],
-			flags: MessageFlags.IsComponentsV2,
-		});
+		try {
+			const discordDefender = await getClient().users.fetch(defender.Id);
+			defenderMessage = await discordDefender.send({
+				components: [container],
+				flags: MessageFlags.IsComponentsV2,
+			});
+		}
+		catch (error) {
+			Log.Warning(`Something went wrong with sending private message to user ${defender.Id}. Error: ${error}`);
+		}
 
 		const collector = defenderMessage?.createMessageComponentCollector({
 			filter: (btn: MessageComponentInteraction) => btn.user.id === defender.Id,
@@ -3218,10 +3235,14 @@ async function runInvestmentRobberySession(
 				...(result.attackersHospitalized ? [`-# ${EmoteString.Hospital} ${defenderStrings.attackersHospitalized}`] : []),
 			]);
 		}
+		const portuguese = Strings[Language.Portuguese];
+		const portugueseResult = result.win
+			? `${portuguese.successWin}\n${portuguese.robberyResultLost(gang.Name)}\n${portuguese.stolen}: ${formatMoney(result.robbedAmount, Language.Portuguese)}\n${portuguese.nextYield}: ${formatMoney(result.remainingYield, Language.Portuguese)}${result.defenderHospitalized && result.defenderHospitalTime ? `\n${portuguese.youWereHospitalized(result.defenderHospitalTime)}` : ""}`
+			: `${portuguese.failureLose}\n${portuguese.robberyResultWon}\n${portuguese.attackersImprisoned(result.prisonHours)}${result.attackersHospitalized ? `\n${portuguese.attackersHospitalized}` : ""}`;
 		await sendComplexPrivateMessage(targetUser.Id, {
 			components: [container],
 			flags: MessageFlags.IsComponentsV2,
-		});
+		}, `${portuguese.defendDMTitle}\n${portugueseResult}`, NotificationType.Robbery);
 	};
 
 	const update = async (view: MultiplayerSessionView) => {

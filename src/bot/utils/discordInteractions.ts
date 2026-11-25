@@ -1,5 +1,7 @@
 import type { CustomContainerBuilder } from "#bot/ui/builders/CustomContainerBuilder";
 import { Language, type Localization } from "#core/models/Language";
+import { NotificationHistory } from "#core/models/NotificationHistory";
+import { NotificationType } from "#core/types/Notifications";
 import { WebPush } from "#core/models/WebPush";
 import { Log, logger } from "#shared/log";
 import {
@@ -25,10 +27,13 @@ import { getClient } from "../client";
  *
  * @param userId - The Id of the user to send the message to.
  * @param message - The content of the message description.
+ * @param portugueseBody - The Portuguese history snapshot, including any relevant footer.
  * @param color - The color of the embed (default: DarkButNotBlack).
  * @param footer - Optional footer text for the embed.
+ * @param type - The notification category used by history filters.
  */
-export async function sendPrivateMessage(userId: string, message: string, color: ColorResolvable = Colors.DarkButNotBlack, footer: string = "") {
+export async function sendPrivateMessage(userId: string, message: string, portugueseBody: string, color: ColorResolvable = Colors.DarkButNotBlack, footer: string = "", type: NotificationType = NotificationType.Other) {
+	await NotificationHistory.Record(userId, portugueseBody, undefined, type);
 	void WebPush.Send(userId, message).catch(err => Log.Warning(`Web push to user ${userId} failed. Error: ${err}`));
 
 	const client = getClient();
@@ -57,12 +62,15 @@ export async function sendPrivateMessage(userId: string, message: string, color:
  *
  * @param userId - The Id of the user to send the message to.
  * @param options - The message options (string, payload, or create options).
+ * @param portugueseBody - The Portuguese history summary.
+ * @param type - The notification category used by history filters.
  * @returns The sent message or undefined if the user Id is missing or an error occurs.
  */
-export async function sendComplexPrivateMessage(userId: Snowflake | undefined, options: string | MessagePayload | MessageCreateOptions) {
+export async function sendComplexPrivateMessage(userId: Snowflake | undefined, options: string | MessagePayload | MessageCreateOptions, portugueseBody: string, type: NotificationType = NotificationType.Other) {
 	if (!userId) {
 		return;
 	}
+	await NotificationHistory.Record(userId, portugueseBody, undefined, type);
 	const client = getClient();
 
 	try {

@@ -54,7 +54,7 @@ module.exports = {
 			[Language.Spanish]: `Has recibido ${EmoteString.SpecialCoinShop}${formatMoney(coins, Language.Spanish, "")} Monedas Especiales!`,
 		} as const;
 
-		await sendPrivateMessage(userId, messages[target.Language], CrColors.SpecialShop);
+		await sendPrivateMessage(userId, messages[target.Language], messages[Language.Portuguese], CrColors.SpecialShop);
 
 		const container = defaultComponent({
 			user,

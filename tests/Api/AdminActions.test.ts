@@ -151,6 +151,7 @@ describe("Admin action mutations", () => {
 		expect(mockSendPrivateMessage).toHaveBeenCalledWith(
 			"target123",
 			expect.stringContaining("12 Special Coins!"),
+			expect.stringContaining("12 Moedas Especiais"),
 			expect.anything(),
 		);
 	});
@@ -166,6 +167,7 @@ describe("Admin action mutations", () => {
 		expect(mockSendPrivateMessage).toHaveBeenCalledWith(
 			"target123",
 			expect.stringContaining("reduced by 12 Special Coins."),
+			expect.stringContaining("12 Moedas Especiais"),
 			expect.anything(),
 		);
 	});
@@ -262,6 +264,7 @@ describe("Admin action mutations", () => {
 		expect(mockSendPrivateMessage).toHaveBeenCalledWith(
 			"target123",
 			expect.stringContaining("Helper"),
+			expect.any(String),
 			expect.anything(),
 		);
 	});
@@ -287,6 +290,7 @@ describe("Admin action mutations", () => {
 
 		expect(mockSendPrivateMessage).toHaveBeenCalledWith(
 			"target123",
+			expect.stringContaining("Você recebeu a insígnia"),
 			expect.stringContaining("Você recebeu a insígnia"),
 			expect.anything(),
 		);

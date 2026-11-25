@@ -191,7 +191,7 @@ export class HorseRacing {
 		for (const userId of uniqueUserIds) {
 			const notification = new Notification();
 			notification.UserId = userId;
-			notification.Type = NotificationType.HorseRace;
+			notification.Type = NotificationType.Casino;
 			notification.Date = new Date(race.raceTime.getTime() - 30 * 60 * 1_000);
 			await notification.Create();
 		}
@@ -275,7 +275,11 @@ export class HorseRacing {
 			await sendPrivateMessage(
 				user.Id,
 				s.raceWon(winningHorse.Emote, horseName, formatMoney(prize, user.Language)) + winnersSection,
+				Strings[Language.Portuguese].raceWon(winningHorse.Emote, winningHorse.Name[Language.Portuguese], formatMoney(prize, Language.Portuguese))
+					+ (otherWinners.length > 0 ? `\n\n### ${Strings[Language.Portuguese].otherWinners}\n${otherWinners.map(w => `${w.nameWithImage} (**${formatMoney(w.prize, Language.Portuguese)}**)`).join("\n")}` : ""),
 				CrColors.Casino,
+				"",
+				NotificationType.Casino,
 			);
 		}
 
@@ -301,7 +305,11 @@ export class HorseRacing {
 			await sendPrivateMessage(
 				user.Id,
 				s.raceLost(winningHorse.Emote, winningHorseName, userHorse.Emote, userHorseName) + winnersSection,
+				Strings[Language.Portuguese].raceLost(winningHorse.Emote, winningHorse.Name[Language.Portuguese], userHorse.Emote, userHorse.Name[Language.Portuguese])
+					+ (winners.length > 0 ? `\n\n### ${Strings[Language.Portuguese].winners}\n${winners.map(w => `${w.nameWithImage} (**${formatMoney(w.prize, Language.Portuguese)}**)`).join("\n")}` : ""),
 				CrColors.Casino,
+				"",
+				NotificationType.Casino,
 			);
 		}
 

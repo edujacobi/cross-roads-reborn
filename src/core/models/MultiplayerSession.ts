@@ -6,7 +6,7 @@ import { addMilliseconds } from "date-fns/addMilliseconds";
 import { formatDistanceToNow } from "date-fns/formatDistanceToNow";
 import { getAvailabilityConflictMessage } from "#core/models/AvailabilityMessages";
 import type { BeatUpInitData } from "#core/models/BeatUp";
-import { BeatUp } from "#core/models/BeatUp";
+import { BeatUp, Strings as BeatUpStrings } from "#core/models/BeatUp";
 import { Casino } from "#core/models/Casino";
 import { ClassId, ClassList } from "#core/types/Classes";
 import { Gang } from "#core/models/Gang";
@@ -18,9 +18,12 @@ import {
 } from "#core/models/InvestmentRobbery";
 import { HeistMissionId } from "#core/types/Heist";
 import type { RobberyInitData } from "#core/types/Robbery";
-import { UserRobberyStrategy } from "#core/models/strategies/robbery/UserRobberyStrategy";
+import { UserRobberyStrategy, Strings as RobberyStrings } from "#core/models/strategies/robbery/UserRobberyStrategy";
 import type { User } from "#core/models/User";
 import { WebPush } from "#core/models/WebPush";
+import { NotificationHistory } from "#core/models/NotificationHistory";
+import { NotificationType } from "#core/types/Notifications";
+import { formatMoney } from "#bot/utils/ui";
 import { getLocaleFromLanguage, Language, type Localization } from "#core/models/Language";
 import { logger } from "#shared/log";
 import {
@@ -486,7 +489,6 @@ export class MultiplayerSession {
 			try {
 				const session = await lockStates(base);
 				await this.Activate(session, "awaitingDefender", timeoutMs, () => this.ResolveDuel(session));
-				this.NotifyDefender(session);
 				return { success: true, session: this.ToView(session), initData: session.initData };
 			}
 			catch (error) {
@@ -972,21 +974,25 @@ export class MultiplayerSession {
 		return { success: true, message: s.responseRecorded };
 	}
 
-	private static NotifyDefender(session: RuntimeSession) {
+	private static async NotifyDefender(session: RuntimeSession) {
 		const target = session.target;
 		if (!target) return;
 
 		const strings = PushStrings[target.Language];
+		const portuguese = PushStrings[Language.Portuguese];
 		let title: string;
 		let body: string;
+		let portugueseBody: string;
 		switch (session.kind) {
 		case "beatUp":
 			title = strings.beatUpTitle;
 			body = strings.beatUp(session.owner.Nickname);
+			portugueseBody = `${portuguese.beatUpTitle}\n${portuguese.beatUp(session.owner.Nickname)}`;
 			break;
 		case "userRobbery":
 			title = strings.userRobberyTitle;
 			body = strings.userRobbery(session.owner.Nickname);
+			portugueseBody = `${portuguese.userRobberyTitle}\n${portuguese.userRobbery(session.owner.Nickname)}`;
 			break;
 		case "investmentRobbery":
 			title = strings.investmentRobberyTitle;
@@ -994,11 +1000,21 @@ export class MultiplayerSession {
 				session.gangName ?? "",
 				session.model.InvestmentBase?.Name[target.Language] ?? session.investmentName ?? "",
 			);
+			portugueseBody = `${portuguese.investmentRobberyTitle}\n${portuguese.investmentRobbery(
+				session.gangName ?? "",
+				session.model.InvestmentBase?.Name[Language.Portuguese] ?? session.investmentName ?? "",
+			)}`;
 			break;
 		default:
 			return;
 		}
 
+		await NotificationHistory.Record(
+			target.Id,
+			portugueseBody,
+			`multiplayer:${session.id}:${session.kind}:defender`,
+			session.kind === "beatUp" ? NotificationType.BeatUp : NotificationType.Robbery,
+		);
 		const expiresAt = session.expiresAt?.getTime();
 		const ttlSeconds = expiresAt
 			? Math.max(1, Math.ceil((expiresAt - Date.now()) / 1_000))
@@ -1126,6 +1142,9 @@ export class MultiplayerSession {
 			}));
 		}, timeoutMs);
 		session.timer.unref();
+		if (phase === "awaitingDefender") {
+			await this.NotifyDefender(session);
+		}
 		this.Publish(session);
 	}
 
@@ -1276,7 +1295,6 @@ export class MultiplayerSession {
 	private static async BeginInvestmentDefense(session: InvestmentRobberySession): Promise<void> {
 		if (session.phase !== "lobby") return;
 		await this.Activate(session, "awaitingDefender", 60_000, () => this.ResolveInvestmentRobbery(session));
-		this.NotifyDefender(session);
 	}
 
 	private static async ResolveInvestmentRobbery(session: InvestmentRobberySession): Promise<void> {
@@ -1350,10 +1368,26 @@ export class MultiplayerSession {
 		await MultiplayerSessionRepository.Update(session.id, { phase: session.phase, expiresAt: null });
 		this.Publish(session);
 		const response = session.response ?? "nothing";
+		let portugueseBody: string;
 		try {
-			session.result = session.kind === "beatUp"
-				? await session.model.Resolve(response as "fight" | "run" | "nothing")
-				: await session.model.Resolve(response as "react" | "police" | "nothing");
+			if (session.kind === "beatUp") {
+				const outcome = await session.model.Resolve(response as "fight" | "run" | "nothing");
+				session.result = outcome;
+				const strings = BeatUpStrings[Language.Portuguese];
+				const description = outcome.success
+					? strings.wereBeated(session.owner.GetNameWithImage(), outcome.defenderHospitalTime!)
+					: strings.youBeated(session.owner.GetNameWithImage(), outcome.attackerHospitalTime!);
+				portugueseBody = `${strings.finishedBeatUpDefender}\n${description}`;
+			}
+			else {
+				const outcome = await session.model.Resolve(response as "react" | "police" | "nothing");
+				session.result = outcome;
+				const strings = RobberyStrings[Language.Portuguese];
+				const description = outcome.success
+					? `${strings.wereRobbed(formatMoney(outcome.moneyRobbed, Language.Portuguese), session.owner.GetNameWithImage())}${outcome.willBeBeatenUp ? `\n${strings.beatedUp(outcome.defenderHospitalTime!)}` : ""}`
+					: `${session.owner.GetNameWithImage()} ${strings.robFailed}\n${strings.prisonUntil(outcome.attackerPrisonTime!)}`;
+				portugueseBody = `${strings.finishedRobberyDefender}\n${description}`;
+			}
 		}
 		finally {
 			await session.model.ReleaseLocks();
@@ -1361,6 +1395,12 @@ export class MultiplayerSession {
 		}
 		session.phase = "completed";
 		await MultiplayerSessionRepository.Finish(session.id, "completed", session.result);
+		await NotificationHistory.Record(
+			session.target.Id,
+			`${portugueseBody}\n${formatMoney(session.target.Money, Language.Portuguese)}`,
+			`multiplayer:${session.id}:${session.kind}:defender:result`,
+			session.kind === "beatUp" ? NotificationType.BeatUp : NotificationType.Robbery,
+		);
 		this.Publish(session);
 		this.RemoveAfterDelay(session.id);
 	}

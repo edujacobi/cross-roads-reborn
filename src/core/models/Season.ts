@@ -305,7 +305,7 @@ export class Season {
 				const batch = activeUsers.slice(i, i + batchSize);
 				await Promise.all(batch.map(user => {
 					const s = Strings[user.language as Language] || Strings[Language.English];
-					return sendPrivateMessage(user.id, s.privateEnd(this.Number));
+					return sendPrivateMessage(user.id, s.privateEnd(this.Number), Strings[Language.Portuguese].privateEnd(this.Number));
 				}));
 				await new Promise(resolve => setTimeout(resolve, 1_000));
 			}

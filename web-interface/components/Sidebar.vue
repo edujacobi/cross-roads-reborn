@@ -2,8 +2,8 @@
 	setup
 	lang="ts"
 >
-import { useQuery } from "@vue/apollo-composable";
 import {
+	Bell,
 	CalendarDays,
 	CalendarSync,
 	ChevronLeft,
@@ -15,6 +15,7 @@ import {
 	Users,
 	X,
 } from "@lucide/vue";
+import { useQuery } from "@vue/apollo-composable";
 import BeatUpIcon from "~/components/icons/BeatUpIcon.vue";
 import CasinoIcon from "~/components/icons/CasinoIcon.vue";
 import GangIcon from "~/components/icons/GangIcon.vue";
@@ -45,7 +46,10 @@ const mobileMenu = ref<HTMLInputElement | null>(null);
 const isLogoutModalOpen = ref(false);
 const isCollapsed = ref(false);
 const hasNew = hasUnreadUpdates();
+const { identity: notificationIdentity, unreadCount, refreshCount } = useNotificationCount();
 const { getSituationName, getSituationImageUrl } = useSituation();
+
+watch(notificationIdentity, refreshCount, { immediate: true });
 
 const { result: blackMarketResult } = useQuery(GetBlackMarketOpenDocument);
 const blackMarketOpen = computed(() => blackMarketResult.value?.blackMarketOpen ?? false);
@@ -67,6 +71,13 @@ const navigationGroups = computed(() => [
 	{
 		title: "",
 		links: [
+			{
+				label: "Notificações",
+				to: { name: "notifications" },
+				icon: Bell,
+				activeRouteNames: ["notifications"],
+				notificationBadge: true,
+			},
 			{
 				label: "Jogadores",
 				to: { name: "users" },
@@ -358,11 +369,17 @@ const user = computed(() => {
 					v-for="item in group.links"
 					:key="item.label"
 					:to="item.to"
-					:class="[
-						'sidebar__nav-item',
-						{ 'sidebar__nav-item--active': item.activeRouteNames.some((name) => name === route.name) },
+					:class="[
+
+
+						'sidebar__nav-item',
+
+
+						{ 'sidebar__nav-item--active': item.activeRouteNames.some((name) => name === route.name) },
+
+
 					]"
-					:aria-label="item.label"
+					:aria-label="item.notificationBadge && unreadCount ? `${item.label}, ${unreadCount} não lidas` : item.label"
 					:data-popover-text="isCollapsed ? item.label : undefined"
 					data-popover-direction="right"
 				>
@@ -375,8 +392,15 @@ const user = computed(() => {
 					<div class="sidebar__nav-label">
 						<p>{{ item.label }}</p>
 						<span
+							v-if="item.notificationBadge && unreadCount"
+							class="sidebar__nav-item-badge sidebar__nav-item-badge--badge-red"
+							aria-hidden="true"
+						>
+							{{ unreadCount }}
+						</span>
+						<span
 							v-if="item.hasNewBadge && hasNew"
-							class="sidebar__nav-item-badge sidebar__nav-item-badge--new"
+							class="sidebar__nav-item-badge sidebar__nav-item-badge--badge-red"
 						>
 							NOVO
 						</span>
@@ -654,9 +678,11 @@ const user = computed(() => {
 			line-height: 0;
 			white-space: nowrap;
 
-			&--new {
+			&--badge-red {
 				background-color: $color-danger;
 				box-shadow: 0 0 16px 0 $color-danger;
+				line-height: 1;
+				letter-spacing: 0;
 			}
 
 			&--blackmarket {

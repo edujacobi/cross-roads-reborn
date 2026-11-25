@@ -67,7 +67,7 @@ module.exports = {
 			[Language.Spanish]: `${ClassList[classId].Image.Emote.String} Ahora eres ${ClassList[classId].Name[Language.Spanish]}`,
 		} as const;
 
-		await sendPrivateMessage(userId, messages[target.Language], CrColors.Default);
+		await sendPrivateMessage(userId, messages[target.Language], messages[Language.Portuguese], CrColors.Default);
 
 		const container = defaultComponent({
 			user,

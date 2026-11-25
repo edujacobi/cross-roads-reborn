@@ -8,6 +8,7 @@ import { Casino } from "./Casino";
 import { Log, logger } from "#shared/log";
 import { getCasinoClassModifier } from "#core/types/Classes";
 import { LotteryRepository } from "#core/repositories/LotteryRepository";
+import { NotificationType } from "#core/types/Notifications";
 import { getGameTime } from "#shared/gameTime";
 import type { LotteryDraws } from "#core/database/LotteryDraws";
 import type { LotteryTickets } from "#core/database/LotteryTickets";
@@ -160,7 +161,10 @@ export class Lottery {
 			await sendPrivateMessage(
 				winnerUser.Id,
 				s.youWon(formatMoney(finalPrize, winnerUser.Language)),
+				Strings[Language.Portuguese].youWon(formatMoney(finalPrize, Language.Portuguese)),
 				CrColors.Casino,
+				"",
+				NotificationType.Casino,
 			);
 		}
 		else {
@@ -186,7 +190,10 @@ export class Lottery {
 				await sendPrivateMessage(
 					loserUser.Id,
 					s.youLost(winnerUser?.GetNameWithImage() || "Unknown", formatMoney(finalPrize, loserUser.Language)),
+					Strings[Language.Portuguese].youLost(winnerUser?.GetNameWithImage() || "Desconhecido", formatMoney(finalPrize, Language.Portuguese)),
 					CrColors.Casino,
+					"",
+					NotificationType.Casino,
 				);
 			}
 		}

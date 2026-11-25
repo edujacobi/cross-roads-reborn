@@ -7,6 +7,7 @@ import { EmoteString } from "#bot/utils/emotes";
 import { CrColors } from "#bot/utils/colors";
 import { Alms } from "#core/models/Alms";
 import { searchUser } from "#bot/utils/userUtils";
+import { NotificationType } from "#core/types/Notifications";
 
 module.exports = {
 	data: new SlashCommandBuilder()
@@ -56,7 +57,9 @@ module.exports = {
 
 		const privateMessage = `**${user.GetNameWithImage()}** ${interaction.guild ? sR.receivedServer(interaction.guild.name, alms.Value) : sR.received(alms.Value)} ${EmoteString.Alms}`;
 
-		await sendPrivateMessage(target.Id, privateMessage, CrColors.Default);
+		const portuguese = Strings[Language.Portuguese];
+		const portugueseMessage = `**${user.GetNameWithImage()}** ${interaction.guild ? portuguese.receivedServer(interaction.guild.name, alms.Value) : portuguese.received(alms.Value)} ${EmoteString.Alms}`;
+		await sendPrivateMessage(target.Id, privateMessage, portugueseMessage, CrColors.Default, "", NotificationType.AlmsReceive);
 
 		const container = defaultComponent({
 			user,

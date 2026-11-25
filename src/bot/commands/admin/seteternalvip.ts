@@ -57,12 +57,12 @@ module.exports = {
 		let description = "";
 
 		if (target.VipEternal) {
-			await sendPrivateMessage(userId, messages[target.Language].VIP, Colors.Gold);
+			await sendPrivateMessage(userId, messages[target.Language].VIP, messages[Language.Portuguese].VIP, Colors.Gold);
 			description = `${EmoteString.VIP} user **${target.GetNameWithImage()}** is now a Eternal VIP`;
 
 		}
 		else {
-			await sendPrivateMessage(userId, messages[target.Language].noVIP, Colors.Gold);
+			await sendPrivateMessage(userId, messages[target.Language].noVIP, messages[Language.Portuguese].noVIP, Colors.Gold);
 			description = `${EmoteString.VIP} user **${target.GetNameWithImage()}** is no longer a Eternal VIP`;
 		}
 

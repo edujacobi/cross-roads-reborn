@@ -28,6 +28,7 @@ describe("VIP gift notifications", () => {
 		expect(sendPrivateMessage).toHaveBeenCalledWith(
 			"receiver",
 			`${message} ${EmoteString.VIP}`,
+			`Você recebeu **7 dias de VIP** de **Sender**! ${EmoteString.VIP}`,
 			Colors.Gold,
 		);
 	});

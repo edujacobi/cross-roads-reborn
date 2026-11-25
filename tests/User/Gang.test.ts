@@ -6,6 +6,8 @@ import { GangRepository } from "#core/repositories/GangRepository";
 import { GangJoinRequests } from "#core/database/GangJoinRequests";
 import { User } from "#core/models/User";
 import { WebPush } from "#core/models/WebPush";
+import { NotificationHistory } from "#core/models/NotificationHistory";
+import { NotificationType } from "#core/types/Notifications";
 import { GangBaseId } from "#core/types/GangBases";
 import { GangRecruitmentType, GangJoinRequestStatus } from "#core/types/GangRecruitment";
 
@@ -230,8 +232,9 @@ describe("Gang Model - Joining", () => {
 		vi.spyOn(GangMemberRepository, "FindByUserId").mockResolvedValue(null);
 		vi.spyOn(GangJoinRequestsRepository, "FindActiveByUser").mockResolvedValue(null);
 		vi.spyOn(GangJoinRequestsRepository, "CreateRequest").mockResolvedValue(
-			GangJoinRequests.build({ gangId: 1, userId: applicant.Id, status: GangJoinRequestStatus.Pending }),
+			GangJoinRequests.build({ id: 12, gangId: 1, userId: applicant.Id, status: GangJoinRequestStatus.Pending }),
 		);
+		const record = vi.spyOn(NotificationHistory, "Record").mockResolvedValue();
 		const send = vi.spyOn(WebPush, "Send").mockResolvedValue();
 
 		try {
@@ -239,6 +242,9 @@ describe("Gang Model - Joining", () => {
 			expect(send).toHaveBeenCalledTimes(2);
 			expect(send).toHaveBeenCalledWith("leader", expect.any(String));
 			expect(send).toHaveBeenCalledWith("recruiter", expect.any(String));
+			expect(record).toHaveBeenCalledTimes(2);
+			expect(record).toHaveBeenCalledWith("leader", "Applicant solicitou entrar para a gangue Gang!", "gang-join-request:12:submitted", NotificationType.Gang);
+			expect(record.mock.invocationCallOrder[0]).toBeLessThan(send.mock.invocationCallOrder[0]);
 		}
 		finally {
 			vi.restoreAllMocks();

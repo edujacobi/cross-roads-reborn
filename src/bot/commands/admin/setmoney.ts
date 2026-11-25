@@ -9,6 +9,7 @@ import {
 import { defaultComponent, formatMoney } from "#bot/utils/ui";
 import { replyInteraction, replyWithContainer, sendPrivateMessage } from "#bot/utils/discordInteractions";
 import type { User } from "#core/models/User";
+import { Language } from "#core/models/Language";
 import { CrColors } from "#bot/utils/colors";
 import { checkUser } from "#bot/utils/userUtils";
 
@@ -71,13 +72,13 @@ module.exports = {
 
 		if (addOrSet === SetMoneyConfiguration.Add) {
 			target.Money += money;
-			await sendPrivateMessage(userId, `You received ${formatMoney(money, user.Language)}.`, CrColors.Admin);
+			await sendPrivateMessage(userId, `You received ${formatMoney(money, user.Language)}.`, `Você recebeu ${formatMoney(money, Language.Portuguese)}.`, CrColors.Admin);
 			description = `${formatMoney(money, user.Language)} added to user **${target.GetNameWithImage()}**`;
 
 		}
 		else {
 			target.Money = money;
-			await sendPrivateMessage(userId, `Your money is now ${formatMoney(money, user.Language)}.`, CrColors.Admin);
+			await sendPrivateMessage(userId, `Your money is now ${formatMoney(money, user.Language)}.`, `Seu dinheiro agora é ${formatMoney(money, Language.Portuguese)}.`, CrColors.Admin);
 			description = `User **${target.GetNameWithImage()}** now has ${formatMoney(money, user.Language)}`;
 		}
 

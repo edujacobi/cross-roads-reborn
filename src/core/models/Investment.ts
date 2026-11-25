@@ -114,6 +114,7 @@ export class Investment {
 							await Notification.InvestmentExpired(
 								user,
 								investmentData.Name[user.Language],
+								investmentData.Name[Language.Portuguese],
 								payout,
 								totalFee > 0 ? totalFee : undefined,
 								investmentData.HenchmanFee,
@@ -178,6 +179,7 @@ export class Investment {
 								await Notification.InvestmentYield(
 									user,
 									investmentData.Name[user.Language],
+									investmentData.Name[Language.Portuguese],
 									finalPayout,
 									finalFee,
 									investmentData.HenchmanFee,

@@ -14,10 +14,12 @@ import { migrateAdminAuditLogsV3 } from "#core/database/migrations/AdminAuditLog
 import { migrateAdminAuditLogsV4 } from "#core/database/migrations/AdminAuditLogsV4";
 import { migrateAdminAuditLogsV5 } from "#core/database/migrations/AdminAuditLogsV5";
 import { migrateGangRecruitment } from "#core/database/migrations/GangRecruitment";
+import { migrateNotificationHistoryTypes } from "#core/database/migrations/NotificationHistoryTypes";
 import { Dashboard } from "#core/models/Dashboard";
 import { cleanupActiveEscapes, Prison } from "#core/models/Prison";
 import { TimedAction } from "#core/models/TimedAction";
 import { MultiplayerSession } from "#core/models/MultiplayerSession";
+import { NotificationHistory } from "#core/models/NotificationHistory";
 import { initializeMultiplayerSessionDiscordBridge } from "#bot/utils/multiplayerSessionDiscordBridge";
 
 const client = setClient();
@@ -55,6 +57,7 @@ const handleExit = async (signal: string) => {
 	logger.info(`Received ${signal}. Shutting down gracefully...`);
 	cleanupActiveEscapes();
 	TimedAction.Stop();
+	NotificationHistory.Stop();
 	stopMultiplayerSessionDiscordBridge();
 	let exitCode = 0;
 	try {
@@ -178,6 +181,8 @@ async function startApplication() {
 	await migrateAdminAuditLogsV4();
 	await migrateAdminAuditLogsV5();
 	await migrateGangRecruitment();
+	await migrateNotificationHistoryTypes();
+	await NotificationHistory.Initialize();
 	await Prison.Initialize();
 	await MultiplayerSession.Initialize();
 	await TimedAction.Initialize();

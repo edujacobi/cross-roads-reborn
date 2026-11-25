@@ -6,6 +6,7 @@ import Gangs from "#core/database/Gangs";
 import { HorseRaceBets } from "#core/database/HorseRaceBets";
 import { LotteryTickets } from "#core/database/LotteryTickets";
 import { Notifications } from "#core/database/Notifications";
+import { NotificationHistories } from "#core/database/NotificationHistories";
 import { RobHistories } from "#core/database/RobHistories";
 import UserAvatarDecorations from "#core/database/UserAvatarDecorations";
 import UserBackgroundDecorations from "#core/database/UserBackgroundDecorations";
@@ -217,6 +218,7 @@ export class UserRepository {
 			await UserAvatarDecorations.destroy({ where: { userId: id }, transaction });
 			await UserBackgroundDecorations.destroy({ where: { userId: id }, transaction });
 			await Notifications.destroy({ where: { userId: id }, transaction });
+			await NotificationHistories.destroy({ where: { userId: id }, transaction });
 			await HorseRaceBets.destroy({ where: { userId: id }, transaction });
 			await LotteryTickets.destroy({ where: { userId: id }, transaction });
 			await RobHistories.destroy({
@@ -611,6 +613,7 @@ export class UserRepository {
 				{ tableName: UserAvatarDecorations.tableName, column: "userId" },
 				{ tableName: UserBackgroundDecorations.tableName, column: "userId" },
 				{ tableName: Notifications.tableName, column: "userId" },
+				{ tableName: NotificationHistories.tableName, column: "userId" },
 				{ tableName: GangMembers.tableName, column: "userId" },
 				{ tableName: Gangs.tableName, column: "leaderId" },
 				{ tableName: HorseRaceBets.tableName, column: "userId" },

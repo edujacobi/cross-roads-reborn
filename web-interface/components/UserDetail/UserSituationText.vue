@@ -22,6 +22,14 @@ const { result: scavengeLocationsResult } = useQuery(
 const currentScavengeLocation = computed(() =>
 	scavengeLocationsResult.value?.scavengeLocations.find((location) => location.id === user.value.scavengingId),
 );
+type SituationSegment = {
+	label: string;
+	labelTo?: string;
+	targetId?: string;
+	targetName?: string;
+	detail?: string | null;
+	detailTo?: string;
+};
 const activityTargetId = computed(() => {
 	if (user.value.isBeingBeated) return user.value.beatenByUserId;
 	if (user.value.isBeating) return user.value.beaterUserId;
@@ -29,21 +37,65 @@ const activityTargetId = computed(() => {
 	if (user.value.isRobbing) return user.value.robberUserId;
 	return null;
 });
-const situationAction = computed(() => {
-	if (user.value.isDead) return "Morto";
-	if (user.value.isScavenging) return "Vasculhando";
-	if (user.value.isInPrison && user.value.isInHospital) return "Preso e hospitalizado";
-	if (user.value.isInHospital) return "Hospitalizado";
-	if (user.value.isInPrison) return "Preso";
-	if (user.value.isBeingBeated) return "Sendo espancado por";
-	if (user.value.isBeating) return "Espancando";
-	if (user.value.isDefendingInvestment) return "Defendendo investimento";
-	if (user.value.isInGangAction) return "Em ação de gangue";
-	if (user.value.isBeingRobbed) return "Sendo roubado por";
-	if (user.value.isRobbing) return "Roubando";
-	if (user.value.isWorking) return "Trabalhando como";
-	if (user.value.isInCasino) return "Apostando no cassino";
-	return "Vadiando";
+const situationSegments = computed<SituationSegment[]>(() => {
+	const segments: SituationSegment[] = [];
+	const addActivity = (label: string, targetId: string | null, fallbackLabel = label) => {
+		if (!targetId) {
+			segments.push({ label: fallbackLabel });
+			return;
+		}
+
+		segments.push({
+			label,
+			targetId,
+			targetName:
+				targetId === activityTargetId.value
+					? (user.value.activityTargetNickname ?? `Jogador ${targetId}`)
+					: `Jogador ${targetId}`,
+		});
+	};
+
+	if (user.value.isDead) return [{ label: "Morto", labelTo: "/cemetery" }];
+	if (user.value.isScavenging) {
+		segments.push({ label: "Vasculhando", detail: currentScavengeLocation.value?.name });
+	}
+	if (user.value.isInPrison && user.value.isInHospital) {
+		segments.push({ label: "Preso e hospitalizado" });
+	} else {
+		if (user.value.isInHospital) segments.push({ label: "Hospitalizado" });
+		if (user.value.isInPrison) segments.push({ label: "Preso" });
+	}
+	if (user.value.isBeingBeated) {
+		addActivity("Sendo espancado por", user.value.beatenByUserId, "Sendo espancado");
+	}
+	if (user.value.isBeating) {
+		addActivity("Espancando", user.value.beaterUserId);
+	}
+	if (user.value.isDefendingInvestment) segments.push({ label: "Defendendo investimento" });
+	if (user.value.isInGangAction) {
+		addActivity("Em ação de gangue", user.value.isRobbing ? user.value.robberUserId : null);
+	}
+	if (user.value.isBeingRobbed) {
+		addActivity("Sendo roubado por", user.value.robbedByUserId, "Sendo roubado");
+	}
+	if (user.value.isRobbing && !user.value.isInGangAction) {
+		if (user.value.robberyLocationId !== null) {
+			segments.push({ label: "Roubando", detail: user.value.robberyLocationName ?? "Local desconhecido" });
+		} else {
+			addActivity("Roubando", user.value.robberUserId);
+		}
+	}
+	if (user.value.isWorking) {
+		segments.push({
+			label: "Trabalhando como",
+			detail: currentJob.value?.name ?? "Trabalho",
+			detailTo: "/jobs",
+		});
+	}
+	if (user.value.isInCasino) segments.push({ label: "Apostando no cassino" });
+	if (segments.length === 0) segments.push({ label: "Vadiando" });
+
+	return segments;
 });
 const situationTimers = computed(() => {
 	const timers: { label: string; endsAt: string }[] = [];
@@ -78,31 +130,32 @@ const { relative } = useDateFormat();
 			width="40"
 			height="40"
 		/>
-		<NuxtLink
-			v-if="user.isDead"
-			to="/cemetery"
+		<template
+			v-for="(segment, index) in situationSegments"
+			:key="index"
 		>
-			{{ situationAction }}
-		</NuxtLink>
-		<span v-else>{{ situationAction }}</span>
-		<NuxtLink
-			v-if="user.isWorking"
-			to="/jobs"
-		>
-			{{ currentJob?.name ?? "Trabalho" }}
-		</NuxtLink>
-		<span v-if="user.isScavenging && currentScavengeLocation">
-			{{ currentScavengeLocation.name }}
-		</span>
-		<span v-if="user.isRobbing && user.robberyLocationId !== null">
-			{{ user.robberyLocationName ?? "Local desconhecido" }}
-		</span>
-		<NuxtLink
-			v-if="activityTargetId"
-			:to="`/users/${activityTargetId}`"
-		>
-			{{ user.activityTargetNickname ?? `Jogador ${activityTargetId}` }}
-		</NuxtLink>
+			<span v-if="index > 0">e</span>
+			<NuxtLink
+				v-if="segment.labelTo"
+				:to="segment.labelTo"
+			>
+				{{ segment.label }}
+			</NuxtLink>
+			<span v-else>{{ segment.label }}</span>
+			<NuxtLink
+				v-if="segment.targetId"
+				:to="`/users/${segment.targetId}`"
+			>
+				{{ segment.targetName }}
+			</NuxtLink>
+			<span v-if="segment.detail && !segment.detailTo">{{ segment.detail }}</span>
+			<NuxtLink
+				v-if="segment.detail && segment.detailTo"
+				:to="segment.detailTo"
+			>
+				{{ segment.detail }}
+			</NuxtLink>
+		</template>
 		<time
 			v-for="timer in situationTimers"
 			:key="timer.label"

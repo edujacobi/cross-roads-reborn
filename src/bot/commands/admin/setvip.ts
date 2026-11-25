@@ -54,7 +54,7 @@ module.exports = {
 			[Language.Spanish]: `${EmoteString.VIP} Has recibido ${days} días de VIP`,
 		} as const;
 
-		await sendPrivateMessage(userId, messages[target.Language], Colors.Gold);
+		await sendPrivateMessage(userId, messages[target.Language], messages[Language.Portuguese], Colors.Gold);
 
 		const container = defaultComponent({
 			user,

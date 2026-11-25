@@ -29,7 +29,7 @@ export async function checkUser(userId: string, interaction: CommandInteraction)
 	if (userId == interaction.user.id) {
 		await user.Create();
 
-		await sendPrivateMessage(interaction.user.id, Strings[lang].welcomeMessage(interaction.user.username));
+		await sendPrivateMessage(interaction.user.id, Strings[lang].welcomeMessage(interaction.user.username), Strings[Language.Portuguese].welcomeMessage(interaction.user.username));
 		return user.GetInfo();
 	}
 }

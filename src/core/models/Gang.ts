@@ -8,6 +8,7 @@ import type { Gangs } from "#core/database/Gangs";
 import { GangRecruitmentType, GangJoinRequestStatus } from "#core/types/GangRecruitment";
 import { GangJoinRequestsRepository } from "#core/repositories/GangJoinRequestsRepository";
 import { WebPush } from "#core/models/WebPush";
+import { NotificationHistory } from "#core/models/NotificationHistory";
 import { GangBaseId } from "#core/types/GangBases";
 import { GangColorId } from "#core/types/GangColors";
 import { GangImportTiers, type ImportReward } from "#core/types/GangImportPools";
@@ -713,7 +714,7 @@ export class Gang {
 						[Language.Portuguese]: `**${kicker.GetNameWithImage()}** expulsou você da gangue.`,
 						[Language.Spanish]: `**${kicker.GetNameWithImage()}** te expulsó de la cuadrilla.`,
 					}[targetUser.Language]),
-					Notification.Dismiss(targetUser.Id, NotificationType.GangDepositAgain),
+					Notification.Dismiss(targetUser.Id, NotificationType.Gang),
 				]);
 			}
 
@@ -1358,7 +1359,7 @@ export class Gang {
 						[Language.Portuguese]: `**${user.GetNameWithImage()}** saiu da gangue.`,
 						[Language.Spanish]: `**${user.GetNameWithImage()}** dejó la cuadrilla.`,
 					}),
-					Notification.Dismiss(user.Id, NotificationType.GangDepositAgain),
+					Notification.Dismiss(user.Id, NotificationType.Gang),
 				]);
 
 				return true;
@@ -1763,6 +1764,7 @@ export class Gang {
 
 		const pushBody = `${user.Nickname} solicitou entrar para a gangue ${this.Name}!`;
 		for (const targetId of recruiterIds) {
+			await NotificationHistory.Record(targetId, pushBody, `gang-join-request:${request.id}:submitted`, NotificationType.Gang);
 			await WebPush.Send(targetId, pushBody);
 		}
 
@@ -1795,7 +1797,9 @@ export class Gang {
 				GangJoinRequestStatus.Rejected,
 			);
 			if (!rejected) return { success: false, reason: "requestNotFound" };
-			await WebPush.Send(request.userId, `Sua solicitação para entrar na gangue ${this.Name} foi recusada.`);
+			const body = `Sua solicitação para entrar na gangue ${this.Name} foi recusada.`;
+			await NotificationHistory.Record(request.userId, body, `gang-join-request:${requestId}:rejected`, NotificationType.Gang);
+			await WebPush.Send(request.userId, body);
 			return { success: true };
 		}
 
@@ -1831,7 +1835,9 @@ export class Gang {
 
 		const joined = await this.AcceptInvite(applicant);
 		if (joined) {
-			await WebPush.Send(applicant.Id, `Sua solicitação para entrar na gangue ${this.Name} foi aceita!`);
+			const body = `Sua solicitação para entrar na gangue ${this.Name} foi aceita!`;
+			await NotificationHistory.Record(applicant.Id, body, `gang-join-request:${requestId}:accepted`, NotificationType.Gang);
+			await WebPush.Send(applicant.Id, body);
 			return { success: true };
 		}
 

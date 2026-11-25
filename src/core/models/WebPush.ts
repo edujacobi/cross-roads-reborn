@@ -60,7 +60,7 @@ export class WebPush {
 	static ToPlainText(discordText: string) {
 		return discordText
 			.replace(/<a?:\w+:\d+>/g, "")
-			.replace(/^-# /gm, "")
+			.replace(/^(?:-#|#{1,6})\s+/gm, "")
 			.replace(/\*\*|__|~~|`/g, "")
 			.split("\n")
 			.map(line => line.replace(/[ \t]+/g, " ").trim())

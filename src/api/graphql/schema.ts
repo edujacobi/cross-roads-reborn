@@ -905,7 +905,28 @@ export const typeDefs = /* GraphQL */ `
         prisonHasPaidBribe: Boolean!
     }
 
+    type NotificationHistoryEntry {
+        id: ID!
+        body: String!
+        type: Int!
+        createdAt: String!
+        readAt: String
+    }
+
+    type NotificationHistoryPage {
+        entries: [NotificationHistoryEntry!]!
+        total: Int!
+        unreadCount: Int!
+    }
+
+    type NotificationReadResult {
+        success: Boolean!
+        unreadCount: Int!
+    }
+
     type Query {
+        myNotifications(limit: Int = 25, offset: Int = 0, type: Int): NotificationHistoryPage!
+        notificationUnreadCount: Int!
         me: AuthUser
         badgeCatalog: BadgeCatalog!
         currentSeasonInfo: CurrentSeasonInfo!
@@ -1034,6 +1055,8 @@ export const typeDefs = /* GraphQL */ `
     }
 
     type Mutation {
+        markNotificationRead(id: ID!): NotificationReadResult!
+        markAllNotificationsRead: NotificationReadResult!
         setVaultBalance(vault: VaultType!, amount: Float!): SeasonMutationResult!
         setMoney(userId: ID!, amount: Float!, mode: SetMoneyMode!): MutationResult!
         cureUser(userId: ID!): MutationResult!

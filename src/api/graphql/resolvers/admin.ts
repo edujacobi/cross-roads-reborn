@@ -430,6 +430,9 @@ export const adminResolvers: {
 				await sendPrivateMessage(
 					target.Id,
 					args.amount > 0 ? s.specialCoinsReceived(formattedAmount) : s.specialCoinsRemoved(formattedAmount),
+					args.amount > 0
+						? AdminNotificationStrings[Language.Portuguese].specialCoinsReceived(formatMoney(Math.abs(args.amount), Language.Portuguese, ""))
+						: AdminNotificationStrings[Language.Portuguese].specialCoinsRemoved(formatMoney(Math.abs(args.amount), Language.Portuguese, "")),
 					CrColors.SpecialShop,
 				);
 			}
@@ -561,6 +564,7 @@ export const adminResolvers: {
 				await sendPrivateMessage(
 					target.Id,
 					AdminNotificationStrings[target.Language].badgeReceived(badgeName),
+					AdminNotificationStrings[Language.Portuguese].badgeReceived(BadgeList[args.badgeId]?.Name[Language.Portuguese] ?? String(args.badgeId)),
 					CrColors.Default,
 				);
 			}

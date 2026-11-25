@@ -37,12 +37,19 @@ afterEach(() => {
 
 describe("WebPush.ToPlainText", () => {
 	it("strips Discord emotes and markdown", () => {
-		expect(WebPush.ToPlainText("You finished your **Cook** job! <:jobs:123456>\n-# <a:hench:987> 		Fee __paid__ by cool_guy"))
-			.toBe("You finished your Cook job!\nFee paid by cool_guy");
+		expect(WebPush.ToPlainText("# Race results\n### The horse won\nYou finished your **Cook** job! <:jobs:123456>\n-# <a:hench:987> 		Fee __paid__ by cool_guy"))
+			.toBe("Race results\nThe horse won\nYou finished your Cook job!\nFee paid by cool_guy");
 	});
 });
 
 describe("WebPush.Send", () => {
+	it("strips Markdown heading markers from the delivered body", async () => {
+		await WebPush.Send("user-1", "# Result\n### The horse won");
+
+		const payload = JSON.parse(mockSendNotification.mock.calls[0][1]);
+		expect(payload.body).toBe("Result\nThe horse won");
+	});
+
 	it("passes notification actions and high urgency to the push service", async () => {
 		await WebPush.Send("user-1", "Defenda seu investimento.", {
 			actions: [{ action: "defend", title: "Defender investimento" }],
