@@ -963,7 +963,7 @@ export const meResolvers: {
 				return { success: false, message: "O Mercado Negro está fechado.", money: player.Money };
 			}
 
-			const units = Math.max(1, Math.min(10, args.units ?? 1));
+			const units = Math.max(1, Math.min(20, args.units ?? 1));
 			const shop = new Shop(player);
 			let purchasedUnits = 0;
 			let firstErrorMessage = "";

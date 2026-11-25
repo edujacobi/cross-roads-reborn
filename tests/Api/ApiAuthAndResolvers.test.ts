@@ -12,6 +12,7 @@ import { UserAvatarDecoration } from "#core/models/UserAvatarDecoration";
 import { UserBackgroundDecoration } from "#core/models/UserBackgroundDecoration";
 import { UserBundle } from "#core/models/UserBundle";
 import { Vault } from "#core/models/Vault";
+import { Shop } from "#core/models/Shop";
 import { UserRepository } from "#core/repositories/UserRepository";
 import { UserItemRepository } from "#core/repositories/UserItemRepository";
 import { AvatarDecorationId, BackgroundDecorationId, BundleId, ItemId } from "#core/types/Ids";
@@ -143,6 +144,21 @@ describe("API Auth and Resolvers", () => {
 			await expect(
 				resolvers.Mutation.cureUser(null, { userId: "target123" }, { user: null }),
 			).rejects.toThrow("Autenticação necessária para realizar esta ação.");
+		});
+
+		it("should allow buying 20 units in one request", async () => {
+			const buyItem = vi.spyOn(User.prototype, "BuyItem").mockResolvedValue(true);
+			vi.spyOn(Shop.prototype, "CanUserBuyItem").mockResolvedValue({ canBuy: true, message: "" });
+			vi.spyOn(User.prototype, "GetInfo").mockResolvedValue(new User(playerUser.userId));
+
+			const result = await resolvers.Mutation.buyItem(
+				null,
+				{ itemId: ItemId.Knife, units: 20 },
+				{ user: playerUser },
+			);
+
+			expect(buyItem).toHaveBeenCalledTimes(20);
+			expect(result).toMatchObject({ success: true });
 		});
 
 		it("should return the specific Russian Roulette creation error", async () => {

@@ -177,7 +177,7 @@ function getItemCardState(item: Item): ItemCardState {
 		addButtonAriaLabel = "Limite atingido";
 	}
 
-	const inCartMax = Math.min(maxUnits, 10);
+	const inCartMax = Math.min(maxUnits, MAX_UNITS);
 	const plusButtonDisabled = cartUnits >= inCartMax;
 
 	return {
@@ -224,7 +224,7 @@ function updateCartUnits(itemId: number, delta: number) {
 	if (!shopItem) return;
 
 	const maxUnits = getMaxUnits(shopItem.id, shopItem.type);
-	const inCartMax = Math.min(maxUnits, 10);
+	const inCartMax = Math.min(maxUnits, MAX_UNITS);
 	const newUnits = Math.max(0, cartItem.units + delta);
 	const clampedUnits = Math.min(newUnits, inCartMax);
 
@@ -491,7 +491,7 @@ onUnmounted(() => {
 										class="shop-page__cart-qty-btn"
 										aria-label="Adicionar unidade"
 										@click="updateCartUnits(item.itemId, 1)"
-										:disabled="item.units >= Math.min(getMaxUnits(item.itemId, item.type), 10)"
+										:disabled="item.units >= Math.min(getMaxUnits(item.itemId, item.type), MAX_UNITS)"
 									>
 										<Plus :size="14" />
 									</button>
