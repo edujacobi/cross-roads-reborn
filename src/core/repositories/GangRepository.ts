@@ -1,9 +1,10 @@
 import { Gangs } from "#core/database/Gangs";
 import GangMembers from "#core/database/GangMembers";
-import { Op, QueryTypes } from "sequelize";
+import { literal, Op, QueryTypes } from "sequelize";
 import type { InferAttributes, InferCreationAttributes, Optional } from "sequelize";
 import type { NullishPropertiesOf } from "sequelize/lib/utils";
 import { sequelize } from "#core/database/Database";
+import { GangBaseId } from "#core/types/Ids";
 
 export interface RecruitingGangEntry {
 	id: number;
@@ -104,6 +105,14 @@ export class GangRepository {
 		return await Gangs.update(values, {
 			where: { id },
 		});
+	}
+
+	static async BuyBase(id: number, baseId: number, cost: number): Promise<boolean> {
+		const [updated] = await Gangs.update(
+			{ baseId, money: literal(`"money" - ${cost}`) },
+			{ where: { id, baseId: GangBaseId.None, money: { [Op.gte]: cost } } },
+		);
+		return updated === 1;
 	}
 
 	static async Destroy(id: number): Promise<number> {

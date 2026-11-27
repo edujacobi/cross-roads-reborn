@@ -319,6 +319,14 @@ export const typeDefs = /* GraphQL */ `
         modifierAttack: Float
         modifierPrisonEscape: Float
     }
+    type GangBaseOption {
+        id: Int!
+        name: String!
+        description: String!
+        modifierDefense: Float
+        modifierAttack: Float
+        modifierPrisonEscape: Float
+    }
     enum GangRecruitmentType {
         DISABLED
         APPROVAL
@@ -382,6 +390,9 @@ export const typeDefs = /* GraphQL */ `
         color: String!
         imageUrl: String
         base: GangBaseInfo
+        baseCost: Float!
+        availableBases: [GangBaseOption!]!
+        canBuyBase: Boolean!
         shipmentStartedAt: String
         shipmentArrivesAt: String
         importCost: Float
@@ -1116,6 +1127,7 @@ export const typeDefs = /* GraphQL */ `
         placeHorseRaceBet(raceId: Int!, horseId: Int!, amount: Int!): HorseRaceBetResult!
         createGang(name: String!, acronym: String!, description: String!, color: String!, imageUrl: String, recruitmentType: GangRecruitmentType!): GangMutationResult!
         updateGang(id: ID!, name: String, acronym: String, description: String, color: String, imageUrl: String, recruitmentType: GangRecruitmentType): GangMutationResult!
+        buyGangBase(gangId: ID!, baseId: Int!): GangMutationResult!
         startGangImport(gangId: ID!): GangMutationResult!
         cancelGangImport(gangId: ID!): GangMutationResult!
         setGangMoney(gangId: ID!, amount: Float!, mode: SetMoneyMode!): GangMutationResult!

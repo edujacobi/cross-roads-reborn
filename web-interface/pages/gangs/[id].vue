@@ -2,7 +2,6 @@
 	setup
 	lang="ts"
 >
-import { useMutation, useQuery } from "@vue/apollo-composable";
 import {
 	ArrowLeft,
 	Crown,
@@ -18,6 +17,7 @@ import {
 	UserRoundCog,
 	Wallet,
 } from "@lucide/vue";
+import { useMutation, useQuery } from "@vue/apollo-composable";
 import InvestmentIcon from "~/components/icons/InvestmentIcon.vue";
 import MultiplayerSessionCard from "~/components/Multiplayer/MultiplayerSessionCard.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
@@ -31,8 +31,8 @@ import BaseTable from "~/components/ui/BaseTable.vue";
 import BaseTableSkeleton from "~/components/ui/BaseTableSkeleton.vue";
 import { useMultiplayerSessions } from "~/composables/useMultiplayerSessions";
 import { imagePaths } from "~/constants/imagePaths";
-import { gangNamePattern } from "~/utils/inputValidation";
 import {
+	BuyGangBaseDocument,
 	CancelGangImportDocument,
 	CommunicateGangDocument,
 	CreateGangRoleDocument,
@@ -56,6 +56,7 @@ import {
 	UpdateGangMemberRoleDocument,
 	UpdateGangRoleDocument,
 } from "~/graphql/generated";
+import { gangNamePattern } from "~/utils/inputValidation";
 
 definePageMeta({
 	middleware: "auth",
@@ -751,6 +752,31 @@ const editDraft = ref({
 
 const { mutate: updateGangMutation, loading: updating } = useMutation(UpdateGangDocument);
 const { mutate: setGangMoney, loading: settingGangMoney } = useMutation(SetGangMoneyDocument);
+const { mutate: buyGangBaseMutation, loading: buyingBase } = useMutation(BuyGangBaseDocument);
+const isBaseModalOpen = ref(false);
+const selectedBaseId = ref<number | null>(null);
+watch(isBaseModalOpen, (open) => {
+	if (!open) selectedBaseId.value = null;
+});
+
+async function buyGangBase() {
+	if (selectedBaseId.value === null) return;
+	try {
+		const result = (await buyGangBaseMutation({ gangId: gangId.value, baseId: selectedBaseId.value }))?.data
+			?.buyGangBase;
+		showToast({ text: result?.message ?? "Falha ao comprar a base.", variant: result?.success ? "success" : "error" });
+		if (result?.success) {
+			isBaseModalOpen.value = false;
+			selectedBaseId.value = null;
+		}
+		await refetch();
+	} catch (caughtError: unknown) {
+		showToast({
+			text: caughtError instanceof Error ? caughtError.message : "Erro ao comprar a base.",
+			variant: "error",
+		});
+	}
+}
 
 function openEditModal() {
 	if (!gang.value) return;
@@ -1327,16 +1353,17 @@ async function updateGangMoney() {
 						</BaseTable>
 					</BaseCard>
 
-					<BaseCard
-						v-if="gang.base"
-						title="Base da gangue"
-					>
-						<template
-							v-if="gang.canViewShipmentInfo && gang.canImport"
-							#actions
-						>
+					<BaseCard title="Base da gangue">
+						<template #actions>
 							<BaseButton
-								v-if="gang.shipmentArrivesAt"
+								v-if="!gang.base && gang.canBuyBase"
+								variant="secondary"
+								@click="isBaseModalOpen = true"
+							>
+								Comprar base
+							</BaseButton>
+							<BaseButton
+								v-if="gang.base && gang.canViewShipmentInfo && gang.canImport && gang.shipmentArrivesAt"
 								variant="danger"
 								:disabled="cancellingImport"
 								@click="isImportCancelConfirmationOpen = true"
@@ -1344,7 +1371,7 @@ async function updateGangMoney() {
 								Cancelar importação
 							</BaseButton>
 							<BaseButton
-								v-else
+								v-else-if="gang.base && gang.canViewShipmentInfo && gang.canImport"
 								variant="secondary"
 								:disabled="startingImport || !gang.canStartImport"
 								@click="startGangShipmentImport()"
@@ -1352,7 +1379,16 @@ async function updateGangMoney() {
 								Iniciar importação
 							</BaseButton>
 						</template>
-						<div class="gang-base-info">
+						<p
+							class="gang-base-no-base"
+							v-if="!gang.base"
+						>
+							{{ gang.name }} ainda não possui uma base.
+						</p>
+						<div
+							v-else
+							class="gang-base-info"
+						>
 							<NuxtImg
 								v-if="gang.base.id"
 								:src="getGangBaseImageUrl(gang.base.id)"
@@ -1403,7 +1439,7 @@ async function updateGangMoney() {
 								</template>
 							</div>
 						</div>
-						<template v-if="gang.canViewShipmentInfo">
+						<template v-if="gang.base && gang.canViewShipmentInfo">
 							<div
 								v-if="gang.shipmentArrivesAt"
 								class="gang-import"
@@ -1450,6 +1486,108 @@ async function updateGangMoney() {
 						</template>
 					</BaseCard>
 				</div>
+
+				<BaseModal
+					v-model:open="isBaseModalOpen"
+					title="Comprar base"
+					:description="`Custo: ${formatMoney(gang.baseCost)} do caixa da gangue.`"
+				>
+					<p
+						class="gang-base-info"
+						v-if="gang.money < gang.baseCost"
+					>
+						{{ gang.name }} não tem dinheiro suficiente para comprar uma base.
+					</p>
+					<fieldset class="gang-base-options">
+						<legend>Escolha uma base</legend>
+						<ul>
+							<li
+								v-for="base in gang.availableBases"
+								:key="base.id"
+							>
+								<label
+									:for="`gang-base-${base.id}`"
+									class="gang-base-option"
+									:class="{ 'gang-base-option--selected': selectedBaseId === base.id }"
+								>
+									<input
+										:id="`gang-base-${base.id}`"
+										v-model="selectedBaseId"
+										type="radio"
+										name="gang-base"
+										:value="base.id"
+										:disabled="buyingBase || !!gang.base || gang.money < gang.baseCost"
+									>
+									<NuxtImg
+										class="gang-base-option__image"
+										:src="getGangBaseImageUrl(base.id)"
+										alt=""
+										width="140"
+										height="140"
+									/>
+									<span class="gang-base-option__details">
+										<span class="gang-base-option__name">{{ base.name }}</span>
+										<span class="gang-base-option__description">{{ base.description }}</span>
+										<span
+											v-if="base.modifierDefense"
+											class="gang-base-option__modifier"
+										>
+											<NuxtImg
+												:src="imagePaths.attributes.defense"
+												width="20"
+												aria-hidden="true"
+												alt=""
+											/>
+											+{{ base.modifierDefense }}
+											DEF por nível
+										</span>
+										<span
+											v-if="base.modifierAttack"
+											class="gang-base-option__modifier"
+										>
+											<NuxtImg
+												:src="imagePaths.attributes.attack"
+												width="20"
+												aria-hidden="true"
+												alt=""
+											/>
+											+{{ base.modifierAttack }}
+											ATK por nível
+										</span>
+										<span
+											v-if="base.modifierPrisonEscape"
+											class="gang-base-option__modifier"
+										>
+											<NuxtImg
+												:src="imagePaths.uiElements.escape"
+												width="20"
+												aria-hidden="true"
+												alt=""
+											/>
+											+{{ base.modifierPrisonEscape }}% de fuga da prisão por nível
+										</span>
+									</span>
+								</label>
+							</li>
+						</ul>
+					</fieldset>
+					<template #footer>
+						<BaseButton
+							variant="secondary"
+							:disabled="buyingBase"
+							@click="selectedBaseId = null"
+						>
+							Remover seleção
+						</BaseButton>
+						<BaseButton
+							variant="primary"
+							:disabled="selectedBaseId === null || buyingBase || !!gang.base || gang.money < gang.baseCost"
+							@click="buyGangBase()"
+						>
+							Confirmar compra
+						</BaseButton>
+					</template>
+				</BaseModal>
 				<!-- Roles Table -->
 				<BaseCard
 					:title="`Cargos (${gang.roles.length})`"
@@ -2656,6 +2794,112 @@ $background-color: color-mix(in lab, $bg-card 100%, $highlight-color 15%);
 		font-size: $font-size-12;
 		text-align: right;
 	}
+}
+
+.gang-base-info {
+	margin-bottom: 1rem;
+	color: $text-secondary;
+	font-size: $font-size-14;
+}
+
+.gang-base-options {
+	padding: 0;
+	border: 0;
+	min-width: 0;
+
+	legend {
+		color: $text-primary;
+		font-size: $font-size-14;
+		font-weight: $font-weight-semibold;
+	}
+
+	ul {
+		margin: $spacing-sm 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li + li {
+		margin-top: $spacing-sm;
+	}
+}
+
+.gang-base-option {
+	display: flex;
+	align-items: center;
+	gap: $spacing-md;
+	padding: $spacing-md;
+	border: 1px solid $border-card;
+	border-radius: $radius-md;
+	cursor: pointer;
+	background-color: transparent;
+	will-change: background-color, border-color;
+	transition: background-color ease-in-out 0.2s, border-color ease-in-out 0.2s;
+
+	input {
+		display: none;
+	}
+
+	&--selected {
+		border-color: $color-brand;
+		background-color: color-mix(in lab, $bg-card 85%, $color-brand);
+	}
+
+	&:focus-within {
+		@include focus-outline;
+	}
+
+	&:has(input:disabled) {
+		cursor: not-allowed;
+	}
+
+	&__image {
+		width: 6rem;
+		flex-shrink: 0;
+		object-fit: cover;
+		border-radius: $radius-xs;
+
+		@media (max-width: 480px) {
+			width: 100%;
+		}
+	}
+
+	&__details {
+		display: grid;
+		gap: $spacing-xs;
+		min-width: 0;
+	}
+
+	&__name {
+		color: $text-primary;
+		font-size: $font-size-16;
+		font-weight: $font-weight-semibold;
+	}
+
+	&__description {
+		color: $text-secondary;
+		font-size: $font-size-14;
+		line-height: 1.5;
+	}
+
+	&__modifier {
+		color: $color-attribute;
+		font-size: $font-size-14;
+		font-weight: $font-weight-medium;
+	}
+
+	@media (max-width: 480px) {
+		flex-wrap: wrap;
+
+		&__details {
+			flex-basis: 100%;
+		}
+	}
+}
+
+.gang-base-no-base {
+	color: $text-secondary;
+	font-size: $font-size-14;
 }
 
 .gang-base-info {

@@ -9,7 +9,7 @@ import { GangRecruitmentType, GangJoinRequestStatus } from "#core/types/GangRecr
 import { GangJoinRequestsRepository } from "#core/repositories/GangJoinRequestsRepository";
 import { WebPush } from "#core/models/WebPush";
 import { NotificationHistory } from "#core/models/NotificationHistory";
-import { GangBaseId } from "#core/types/GangBases";
+import { GangBaseId, GangBases } from "#core/types/GangBases";
 import { GangColorId } from "#core/types/GangColors";
 import { GangImportTiers, type ImportReward } from "#core/types/GangImportPools";
 import { BundleId } from "#core/types/Ids";
@@ -97,6 +97,7 @@ export class Gang {
 	static readonly IMPORT_CANCEL_COOLDOWN_HOURS = 6; // cooldown after cancellation
 	static readonly IMPORT_WAIT_HOURS = 24;
 	static readonly IMPORT_BASE_SUCCESS_CHANCE = 0.60; // 60% at level 1
+	static readonly BASE_COST = 1_000_000;
 	static readonly IMPORT_SUCCESS_DECREASE_PER_LEVEL = 0.03; // -3% per level
 	static readonly IMPORT_COST_BASE = 150_000;
 	static readonly IMPORT_COST_PER_LEVEL = 350_000;
@@ -1128,6 +1129,12 @@ export class Gang {
 		if (!editorRole) return false;
 
 		return editorRole.Permissions.includes(GangPermission.EditGang);
+	}
+
+	async BuyBase(userId: string, baseId: number): Promise<"success" | "permission" | "invalidBase" | "unavailable"> {
+		if (!this.CanEdit(userId)) return "permission";
+		if (!Number.isInteger(baseId) || baseId === GangBaseId.None || !Object.hasOwn(GangBases, baseId)) return "invalidBase";
+		return await GangRepository.BuyBase(this.Id, baseId, Gang.BASE_COST) ? "success" : "unavailable";
 	}
 
 	/**

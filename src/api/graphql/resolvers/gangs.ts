@@ -181,6 +181,17 @@ export const gangResolvers: {
 				xpForNextLevel,
 				color: convertHexNumberToString(GangColor[gang.color].Color),
 				imageUrl: gang.image,
+				baseCost: Gang.BASE_COST,
+				availableBases: Object.values(GangBases).filter(base => base.Id !== GangBaseId.None).map(base => ({
+					id: base.Id,
+					name: base.Name[Language.Portuguese],
+					description: base.Description[Language.Portuguese],
+					modifierDefense: base.Modifier.Defense?.Positive ?? base.Modifier.Defense?.Negative ?? null,
+					modifierAttack: base.Modifier.Attack?.Positive ?? base.Modifier.Attack?.Negative ?? null,
+					modifierPrisonEscape: base.Modifier.PrisonEscape?.Positive ?? base.Modifier.PrisonEscape?.Negative ?? null,
+				})),
+				canBuyBase: members.some(member => member.userId === authUser.userId
+					&& roles.some(role => role.id === member.roleId && role.canEditGang)),
 				base: gang.baseId && gang.baseId !== GangBaseId.None
 					? {
 						id: gang.baseId,
@@ -352,6 +363,24 @@ export const gangResolvers: {
 	},
 
 	Mutation: {
+		buyGangBase: async (_: unknown, args: { gangId: string; baseId: number }, context: GraphQLContext) => {
+			const authUser = assertAuthenticated(context);
+			const gangId = Number(args.gangId);
+			if (!Number.isSafeInteger(gangId) || gangId <= 0) {
+				return { success: false, message: "Gangue inválida." };
+			}
+			const gang = await Gang.GetById(gangId);
+			if (!gang) return { success: false, message: "Gangue não encontrada." };
+
+			const result = await gang.BuyBase(authUser.userId, args.baseId);
+			const messages = {
+				success: "Base comprada com sucesso.",
+				permission: "Você não tem permissão para editar esta gangue.",
+				invalidBase: "Base inválida.",
+				unavailable: "A gangue já possui uma base ou não tem dinheiro suficiente.",
+			};
+			return { success: result === "success", message: messages[result] };
+		},
 		createGang: async (
 			_: unknown,
 			args: {

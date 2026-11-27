@@ -631,6 +631,16 @@ query GetGangDetail($id: ID!) {
 		xpForNextLevel
 		color
 		imageUrl
+		baseCost
+		canBuyBase
+		availableBases {
+			id
+			name
+			description
+			modifierDefense
+			modifierAttack
+			modifierPrisonEscape
+		}
 		shipmentStartedAt
 		shipmentArrivesAt
 		importCost
@@ -673,6 +683,13 @@ query GetGangDetail($id: ID!) {
 			canImport
 		}
 		createdAt
+	}
+}
+
+mutation BuyGangBase($gangId: ID!, $baseId: Int!) {
+	buyGangBase(gangId: $gangId, baseId: $baseId) {
+		success
+		message
 	}
 }
 

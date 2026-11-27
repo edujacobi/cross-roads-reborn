@@ -1680,7 +1680,7 @@ module.exports = {
 				return text.join("\n");
 			}
 
-			const BASE_COST = 1_000_000;
+			const BASE_COST = Gang.BASE_COST;
 
 			function addBaseHeader() {
 				return new CustomContainerBuilder()
@@ -1804,17 +1804,11 @@ module.exports = {
 							return;
 						}
 
-						if (gang.BaseId === base.Id) {
-							return;
-						}
-
-						if (gang.Money < BASE_COST) {
-							return warn(s.notEnoughMoneyBase(formatMoney(BASE_COST, language)));
-						}
-
-						gang.Money -= BASE_COST;
-						gang.BaseId = base.Id;
-						await gang.Update();
+						const result = await gang.BuyBase(user.Id, baseId);
+						if (result === "permission") return warn(s.errorEdittingGangPermission);
+						if (result !== "success") return warn(s.baseUnavailable);
+						gang = await Gang.GetById(gang.Id);
+						if (!gang) return warn(s.baseUnavailable);
 
 						container = addBaseHeader()
 							.addSectionComponents(section => section
@@ -2467,6 +2461,7 @@ const Strings = {
 		userAlreadyInGang: (user: User) => `**${user.GetNameWithImage()}** is already in a gang ${EmoteString.Gang}`,
 		notEnoughMoneyCreate: (cost: string) => `You don't have enough money to create a gang! It costs ${cost} ${EmoteString.Gang}`,
 		notEnoughMoneyBase: (cost: string) => `Your gang don't have enough money balance to buy a base! It costs ${cost} ${EmoteString.Gang}`,
+		baseUnavailable: "Your gang already has a base or cannot afford this purchase.",
 		lettersAndNumbers: `Gang name can only contain letters and numbers ${EmoteString.Gang}`,
 		invalidURLImage: `Invalid image URL! Please provide a valid image URL ending with .jpg, .jpeg, .webp or .png ${EmoteString.Gang}`,
 		errorCreatingGang: `Error while creating the gang. Try again later ${EmoteString.Gang}`,
@@ -2651,6 +2646,7 @@ const Strings = {
 		userAlreadyInGang: (user: User) => `**${user.GetNameWithImage()}** já está em uma gangue ${EmoteString.Gang}`,
 		notEnoughMoneyCreate: (cost: string) => `Você não tem dinheiro suficiente para criar uma gangue! Custa ${cost} ${EmoteString.Gang}`,
 		notEnoughMoneyBase: (cost: string) => `Sua gangue não tem dinheiro suficiente no caixa para comprar uma base! Custa ${cost} ${EmoteString.Gang}`,
+		baseUnavailable: "Sua gangue já possui uma base ou não tem dinheiro suficiente para comprá-la.",
 		lettersAndNumbers: `Nome da gangue só pode conter letras e números ${EmoteString.Gang}`,
 		invalidURLImage: `URL de imagem inválida! Por favor, forneça uma URL de imagem válida terminando com .jpg, .jpeg, .webp ou .png. ${EmoteString.Gang}`,
 		errorCreatingGang: `Erro ao criar a gangue. Tente novamente mais tarde. ${EmoteString.Gang}`,
@@ -2834,6 +2830,7 @@ const Strings = {
 		userAlreadyInGang: (user: User) => `**${user.GetNameWithImage()}** ya está en una cuadrilla ${EmoteString.Gang}`,
 		notEnoughMoneyCreate: (cost: string) => `¡No tienes suficiente dinero para crear una cuadrilla! Cuesta ${cost} ${EmoteString.Gang}`,
 		notEnoughMoneyBase: (cost: string) => `¡Tu cuadrilla no tiene suficiente dinero en el balance para comprar una base! Cuesta ${cost} ${EmoteString.Gang}`,
+		baseUnavailable: "Tu cuadrilla ya tiene una base o no tiene suficiente dinero para comprarla.",
 		lettersAndNumbers: `El nombre de la cuadrilla solo puede contener letras y números ${EmoteString.Gang}`,
 		invalidURLImage: `¡URL de imagen inválida! Por favor, proporciona una URL de imagen válida que termine en .jpg, .jpeg, .webp o .png ${EmoteString.Gang}`,
 		errorCreatingGang: `Error al crear la cuadrilla. Inténtalo de nuevo más tarde ${EmoteString.Gang}`,
