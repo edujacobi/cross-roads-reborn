@@ -1,0 +1,21 @@
+{
+	"version": "1.0.14",
+	"title": "Correções, melhorias e notificações",
+	"date": "28/11/2026",
+	"sections": [
+		{
+			"title": "Notificações",
+			"description": "A nova página Notificações agrupará todas aquelas que são normalmente enviadas somente no Discord, facilitando para jogadores que estão utilizando somente a Interface Web."
+		},
+		{
+			"title": "Compra de base",
+			"description": "Líderes de gangue agora podem adquirir bases pela interface web",
+			"imageUrl": "/images/situations/gang-action.png"
+		},
+		{
+			"title": "Correções",
+			"description": "O card de trabalho estava ocultando as armas necessárias em alguns trabalhos na resolução Mobile.\nO lucro acumulado estava aparecendo para os atacantes de um Roubo à investimento.\nA loja só estava permitindo comprar 10 itens consumíveis ao invés de 20.",
+			"imageUrl": "/images/badges/BugCatcher.png"
+		}
+	]
+}
