@@ -4,7 +4,7 @@
 >
 import { useMutation, useQuery } from "@vue/apollo-composable";
 import { ChevronDown, CreditCard, Minus, Plus, X } from "@lucide/vue";
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import ShopIcon from "~/components/icons/ShopIcon.vue";
 import ShopItemCard from "~/components/ShopItemCard.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
@@ -12,8 +12,10 @@ import BaseSkeleton from "~/components/ui/BaseSkeleton.vue";
 import PageTitle from "~/components/ui/PageTitle.vue";
 import { useAuth } from "~/composables/useAuth";
 import { useItemDetailModal } from "~/composables/useItemDetailModal";
+import { useLocalStorage } from "~/composables/useLocalStorage";
 import { useMoneyFormat } from "~/composables/useMoneyFormat";
 import { useToast } from "~/composables/useToast";
+import { localStorageKeys } from "~/constants/localStorageKeys";
 import {
 	BuyItemDocument,
 	GetBlackMarketOpenDocument,
@@ -80,6 +82,7 @@ interface CartItem {
 }
 
 const cartItems = ref<Map<number, CartItem>>(new Map());
+const cartStorage = useLocalStorage(localStorageKeys.shopCart);
 const cartOpen = ref(false);
 const lastFocusedElement = ref<HTMLElement | null>(null);
 
@@ -106,6 +109,42 @@ const cartItemsArray = computed(() => Array.from(cartItems.value.values()));
 const MAX_UNITS = 20;
 const MAX_HOURS = 360;
 const HOURS_PER_BUY = 72;
+
+function isCartItem(value: unknown): value is CartItem {
+	if (typeof value !== "object" || value === null) return false;
+
+	const item = value as Record<string, unknown>;
+	return (
+		typeof item.itemId === "number" &&
+		Number.isSafeInteger(item.itemId) &&
+		typeof item.name === "string" &&
+		typeof item.price === "number" &&
+		Number.isFinite(item.price) &&
+		item.price >= 0 &&
+		typeof item.units === "number" &&
+		Number.isSafeInteger(item.units) &&
+		item.units > 0 &&
+		item.units <= MAX_UNITS &&
+		typeof item.type === "number" &&
+		Number.isSafeInteger(item.type) &&
+		typeof item.imageUrl === "string"
+	);
+}
+
+function restoreCart() {
+	const storedCart = cartStorage.get();
+	if (!storedCart) return;
+
+	try {
+		const storedItems: unknown = JSON.parse(storedCart);
+		if (!Array.isArray(storedItems)) throw new TypeError("Saved cart must be an array.");
+		cartItems.value = new Map(
+			storedItems.filter(isCartItem).map((item): [number, CartItem] => [item.itemId, item]),
+		);
+	} catch {
+		showToast({ text: "Não foi possível carregar o carrinho salvo.", variant: "error" });
+	}
+}
 
 function getUserItemHours(itemId: number): number {
 	const ui = userItems.value.find((i) => i.id === itemId);
@@ -308,7 +347,14 @@ function handleKeyDown(e: KeyboardEvent) {
 	}
 }
 
+watch(
+	cartItems,
+	(items) => cartStorage.set(JSON.stringify(Array.from(items.values()))),
+	{ deep: true },
+);
+
 onMounted(() => {
+	restoreCart();
 	window.addEventListener("keydown", handleKeyDown);
 });
 
