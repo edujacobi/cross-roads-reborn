@@ -1316,6 +1316,8 @@ export class MultiplayerSession {
 		session.result = result;
 		session.phase = "completed";
 		await MultiplayerSessionRepository.Finish(session.id, "completed", session.result);
+		const strings = PushStrings[session.target.Language];
+		this.SendResultPush(session, strings.investmentResult(result.win, formatMoney(result.robbedAmount, session.target.Language), formatMoney(result.remainingYield, session.target.Language)), strings.investmentResultTitle);
 		try {
 			this.Publish(session);
 			this.RemoveAfterDelay(session.id);
@@ -1369,10 +1371,15 @@ export class MultiplayerSession {
 		this.Publish(session);
 		const response = session.response ?? "nothing";
 		let portugueseBody: string;
+		let pushBody: string;
+		let pushTitle: string;
+		const pushStrings = PushStrings[session.target.Language];
 		try {
 			if (session.kind === "beatUp") {
 				const outcome = await session.model.Resolve(response as "fight" | "run" | "nothing");
 				session.result = outcome;
+				pushTitle = BeatUpStrings[session.target.Language].finishedBeatUpDefender;
+				pushBody = pushStrings.beatUpResult(session.owner.Nickname, outcome.success);
 				const strings = BeatUpStrings[Language.Portuguese];
 				const description = outcome.success
 					? strings.wereBeated(session.owner.GetNameWithImage(), outcome.defenderHospitalTime!)
@@ -1382,6 +1389,8 @@ export class MultiplayerSession {
 			else {
 				const outcome = await session.model.Resolve(response as "react" | "police" | "nothing");
 				session.result = outcome;
+				pushTitle = RobberyStrings[session.target.Language].finishedRobberyDefender;
+				pushBody = pushStrings.userRobberyResult(session.owner.Nickname, outcome.success, formatMoney(outcome.moneyRobbed, session.target.Language), outcome.willBeBeatenUp);
 				const strings = RobberyStrings[Language.Portuguese];
 				const description = outcome.success
 					? `${strings.wereRobbed(formatMoney(outcome.moneyRobbed, Language.Portuguese), session.owner.GetNameWithImage())}${outcome.willBeBeatenUp ? `\n${strings.beatedUp(outcome.defenderHospitalTime!)}` : ""}`
@@ -1401,8 +1410,15 @@ export class MultiplayerSession {
 			`multiplayer:${session.id}:${session.kind}:defender:result`,
 			session.kind === "beatUp" ? NotificationType.BeatUp : NotificationType.Robbery,
 		);
+		this.SendResultPush(session, pushBody, pushTitle);
 		this.Publish(session);
 		this.RemoveAfterDelay(session.id);
+	}
+
+	private static SendResultPush(session: BeatUpSession | UserRobberySession | InvestmentRobberySession, body: string, title: string): void {
+		void WebPush.Send(session.target.Id, body, { tag: session.id, title }).catch(error => {
+			logger.warn(`Failed to send ${session.kind} result push notification to user ${session.target.Id}: ${error}`);
+		});
 	}
 
 	private static async AbortRuntime(session: RuntimeSession, reason: string): Promise<void> {
@@ -1664,18 +1680,26 @@ const PushStrings: Record<Language, {
 	beatUpTitle: string;
 	userRobberyTitle: string;
 	investmentRobberyTitle: string;
+	investmentResultTitle: string;
 	beatUp: (attacker: string) => string;
 	userRobbery: (attacker: string) => string;
 	investmentRobbery: (gang: string, investment: string) => string;
+	beatUpResult: (attacker: string, success: boolean) => string;
+	userRobberyResult: (attacker: string, success: boolean, amount: string, hospitalized: boolean) => string;
+	investmentResult: (success: boolean, amount: string, remaining: string) => string;
 	responses: Record<string, string>;
 }> = {
 	[Language.English]: {
 		beatUpTitle: "You are being beaten up",
 		userRobberyTitle: "You are being robbed",
 		investmentRobberyTitle: "Your investment is under attack",
+		investmentResultTitle: "Investment robbery finished",
 		beatUp: attacker => `${attacker} is trying to beat you up. Choose your response.`,
 		userRobbery: attacker => `${attacker} is trying to rob you. Choose your response.`,
 		investmentRobbery: (gang, investment) => `${gang} is attacking your ${investment} investment. Defend it now.`,
+		beatUpResult: (attacker, success) => success ? `${attacker} beat you up. You are hospitalized.` : `You beat up ${attacker}. They are hospitalized.`,
+		userRobberyResult: (attacker, success, amount, hospitalized) => success ? `${attacker} robbed you of ${amount}.${hospitalized ? " You are hospitalized." : ""}` : `${attacker} tried to rob you, but was caught by the police.`,
+		investmentResult: (success, amount, remaining) => success ? `Your investment was robbed of ${amount}. Remaining yield: ${remaining}.` : "The gang was caught; your investment was defended.",
 		responses: {
 			fight: "Fight",
 			run: "Run",
@@ -1689,9 +1713,13 @@ const PushStrings: Record<Language, {
 		beatUpTitle: "Você está sendo espancado",
 		userRobberyTitle: "Você está sendo roubado",
 		investmentRobberyTitle: "Seu investimento está sob ataque",
+		investmentResultTitle: "Roubo de investimento finalizado",
 		beatUp: attacker => `${attacker} está tentando espancar você. Escolha sua reação.`,
 		userRobbery: attacker => `${attacker} está tentando roubar você. Escolha sua reação.`,
 		investmentRobbery: (gang, investment) => `A gangue ${gang} está atacando seu investimento ${investment}. Defenda-o agora.`,
+		beatUpResult: (attacker, success) => success ? `${attacker} espancou você. Você está hospitalizado.` : `Você espancou ${attacker}. Ele está hospitalizado.`,
+		userRobberyResult: (attacker, success, amount, hospitalized) => success ? `${attacker} roubou ${amount} de você.${hospitalized ? " Você está hospitalizado." : ""}` : `${attacker} tentou roubar você, mas foi capturado pela polícia.`,
+		investmentResult: (success, amount, remaining) => success ? `Seu investimento foi roubado em ${amount}. Rendimento restante: ${remaining}.` : "A gangue foi capturada; seu investimento foi defendido.",
 		responses: {
 			fight: "Lutar",
 			run: "Correr",
@@ -1705,9 +1733,13 @@ const PushStrings: Record<Language, {
 		beatUpTitle: "Te están golpeando",
 		userRobberyTitle: "Te están robando",
 		investmentRobberyTitle: "Atacan tu inversión",
+		investmentResultTitle: "Robo de inversión finalizado",
 		beatUp: attacker => `${attacker} está intentando golpearte. Elige cómo responder.`,
 		userRobbery: attacker => `${attacker} está intentando robarte. Elige cómo responder.`,
 		investmentRobbery: (gang, investment) => `${gang} está atacando tu inversión ${investment}. Defiéndela ahora.`,
+		beatUpResult: (attacker, success) => success ? `${attacker} te golpeó. Estás hospitalizado.` : `Golpeaste a ${attacker}. Está hospitalizado.`,
+		userRobberyResult: (attacker, success, amount, hospitalized) => success ? `${attacker} te robó ${amount}.${hospitalized ? " Estás hospitalizado." : ""}` : `${attacker} intentó robarte, pero la policía lo atrapó.`,
+		investmentResult: (success, amount, remaining) => success ? `Robaron ${amount} de tu inversión. Rendimiento restante: ${remaining}.` : "La cuadrilla fue atrapada; defendiste tu inversión.",
 		responses: {
 			fight: "Luchar",
 			run: "Correr",

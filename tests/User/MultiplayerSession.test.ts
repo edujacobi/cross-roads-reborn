@@ -334,11 +334,11 @@ describe("Multiplayer sessions", () => {
 	});
 
 	it.each([
-		["beatUp", true, "Você foi espancado"],
-		["beatUp", false, "Ele ficará hospitalizado"],
-		["userRobbery", true, "Você foi roubado"],
-		["userRobbery", false, "a polícia o capturou"],
-	] as const)("archives a Portuguese %s result (success=%s) once before publishing completion", async (kind, success, text) => {
+		["beatUp", true, "Você foi espancado", "Player attacker beat you up. You are hospitalized."],
+		["beatUp", false, "Ele ficará hospitalizado", "You beat up Player attacker. They are hospitalized."],
+		["userRobbery", true, "Você foi roubado", "Player attacker robbed you of Cr$ 1,000. You are hospitalized."],
+		["userRobbery", false, "a polícia o capturou", "Player attacker tried to rob you, but was caught by the police."],
+	] as const)("archives and pushes a %s result (success=%s) before publishing completion", async (kind, success, text, pushText) => {
 		const attacker = makeUser("attacker");
 		const defender = makeUser("defender");
 		defender.Language = Language.English;
@@ -368,8 +368,43 @@ describe("Multiplayer sessions", () => {
 		);
 		expect(mockRepository.Finish.mock.invocationCallOrder[0]).toBeLessThan(mockRecord.mock.invocationCallOrder[1]);
 		expect(mockRecord.mock.invocationCallOrder[1]).toBeLessThan(completed.mock.invocationCallOrder[0]);
+		expect(mockWebPushSend).toHaveBeenCalledTimes(2);
+		expect(mockWebPushSend).toHaveBeenLastCalledWith(defender.Id, pushText, {
+			tag: started.session.id,
+			title: kind === "beatUp" ? "Beating finished" : "Robbery finished",
+		});
 		expect(mockBeatUpRelease.mock.calls.length + mockRobberyRelease.mock.calls.length).toBe(1);
 		unsubscribe();
+	});
+
+	it("completes a duel even when its result push fails", async () => {
+		const defender = makeUser("defender");
+		const started = await MultiplayerSession.StartBeatUp(makeUser("attacker"), defender, false);
+		expect(started.success).toBe(true);
+		if (!started.success) return;
+		mockWebPushSend.mockRejectedValueOnce(new Error("push service unavailable"));
+		const completed = MultiplayerSession.WaitForCompletion(started.session.id);
+
+		await vi.advanceTimersByTimeAsync(45_000);
+
+		expect((await completed).phase).toBe("completed");
+		expect(mockWebPushSend).toHaveBeenCalledTimes(2);
+	});
+
+	it("pushes a Spanish robbery result without hospitalization when the defender was not beaten", async () => {
+		const defender = makeUser("defender");
+		defender.Language = Language.Spanish;
+		mockRobberyResolve.mockResolvedValue({ success: true, moneyRobbed: 1_000, willBeBeatenUp: false });
+		const started = await MultiplayerSession.StartUserRobbery(makeUser("attacker"), defender, false);
+		expect(started.success).toBe(true);
+		if (!started.success) return;
+
+		await vi.advanceTimersByTimeAsync(60_000);
+
+		expect(mockWebPushSend).toHaveBeenLastCalledWith(defender.Id, "Player attacker te robó Cr$ 1,000.", {
+			tag: started.session.id,
+			title: "Robo finalizado",
+		});
 	});
 
 	it("includes grenade use in defender-visible duel details", async () => {
@@ -587,6 +622,33 @@ describe("Multiplayer sessions", () => {
 			defender.Id, expect.stringContaining("A gangue Gang está atacando seu investimento Bar."),
 			`multiplayer:${started.session.id}:investmentRobbery:defender`, NotificationType.Robbery,
 		);
+	});
+
+	it.each([
+		[true, "Seu investimento foi roubado em Cr$ 1.000. Rendimento restante: Cr$ 2.000."],
+		[false, "A gangue foi capturada; seu investimento foi defendido."],
+	] as const)("pushes the investment robbery result (success=%s)", async (win, body) => {
+		const defender = makeUser("defender");
+		defender.Language = Language.Portuguese;
+		mockGetGangByUserId.mockResolvedValue({
+			Id: 1,
+			Name: "Gang",
+			LastInvestmentRobbery: null,
+			GetMaxMembers: () => 5,
+			UpdateLastInvestmentRobbery: vi.fn(),
+		});
+		mockInvestmentOutcome.mockResolvedValue({ win, robbedAmount: 1_000, remainingYield: 2_000 });
+		const started = await MultiplayerSession.StartInvestmentRobbery(makeUser("leader"), defender);
+		expect(started.success).toBe(true);
+		if (!started.success) return;
+
+		await vi.advanceTimersByTimeAsync(120_000);
+
+		expect(mockWebPushSend).toHaveBeenCalledTimes(2);
+		expect(mockWebPushSend).toHaveBeenLastCalledWith(defender.Id, body, {
+			tag: started.session.id,
+			title: "Roubo de investimento finalizado",
+		});
 	});
 
 	it("releases participant reservations when beat-up validation fails", async () => {
