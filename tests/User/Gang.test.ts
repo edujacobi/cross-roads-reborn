@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { Gang, GangPermission } from "#core/models/Gang";
+import { Gang, GangImportFailureReason, GangPermission } from "#core/models/Gang";
 import { GangMemberRepository } from "#core/repositories/GangMemberRepository";
 import { GangDepositCooldownRepository } from "#core/repositories/GangDepositCooldownRepository";
 import { GangJoinRequestsRepository } from "#core/repositories/GangJoinRequestsRepository";
@@ -681,6 +681,34 @@ describe("Gang Model - Role Changes", () => {
 		finally {
 			updateRole.mockRestore();
 		}
+	});
+});
+
+describe("Gang Model - Import Cooldown", () => {
+	it("reports the remaining success and cancellation cooldowns and allows imports after expiry", () => {
+		const gang = new Gang();
+		gang.BaseId = GangBaseId.Airport;
+		gang.Money = gang.GetImportCost();
+		const now = Date.now();
+
+		gang.LastImportSuccess = new Date(now - 23 * 3_600_000);
+		expect(gang.CanStartImport()).toEqual({
+			can: false,
+			reason: GangImportFailureReason.Cooldown,
+			cooldownEndsAt: new Date(now + 3_600_000),
+		});
+
+		gang.LastImportCancelled = new Date(now - 3 * 3_600_000);
+		expect(gang.CanStartImport().cooldownEndsAt).toEqual(new Date(now + 3 * 3_600_000));
+		gang.LastImportSuccess = new Date(now - 25 * 3_600_000);
+		expect(gang.CanStartImport()).toEqual({
+			can: false,
+			reason: GangImportFailureReason.CancelCooldown,
+			cooldownEndsAt: new Date(now + 3 * 3_600_000),
+		});
+
+		gang.LastImportCancelled = new Date(now - 7 * 3_600_000);
+		expect(gang.CanStartImport()).toEqual({ can: true });
 	});
 });
 

@@ -397,6 +397,7 @@ export const typeDefs = /* GraphQL */ `
         shipmentArrivesAt: String
         importCost: Float
         importSuccessChance: Float
+        importCooldownEndsAt: String
         canImport: Boolean!
         canStartImport: Boolean
         canViewShipmentInfo: Boolean!

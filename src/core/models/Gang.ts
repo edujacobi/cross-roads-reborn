@@ -856,7 +856,7 @@ export class Gang {
 	 * Checks if the gang can start a new import.
 	 * @returns An object with a boolean and an optional reason.
 	 */
-	CanStartImport(): { can: boolean; reason?: GangImportFailureReason } {
+	CanStartImport(): { can: boolean; reason?: GangImportFailureReason; cooldownEndsAt?: Date } {
 		if (this.BaseId === GangBaseId.None) {
 			return { can: false, reason: GangImportFailureReason.NoBase };
 		}
@@ -865,18 +865,17 @@ export class Gang {
 			return { can: false, reason: GangImportFailureReason.ActiveImport };
 		}
 
-		if (this.LastImportSuccess) {
-			const cooldownEnd = addHours(this.LastImportSuccess, Gang.IMPORT_COOLDOWN_HOURS);
-			if (isFuture(cooldownEnd)) {
-				return { can: false, reason: GangImportFailureReason.Cooldown };
-			}
+		const successEnd = this.LastImportSuccess && addHours(this.LastImportSuccess, Gang.IMPORT_COOLDOWN_HOURS);
+		const cancelEnd = this.LastImportCancelled && addHours(this.LastImportCancelled, Gang.IMPORT_CANCEL_COOLDOWN_HOURS);
+		if (successEnd && isFuture(successEnd)) {
+			return {
+				can: false,
+				reason: GangImportFailureReason.Cooldown,
+				cooldownEndsAt: cancelEnd && cancelEnd > successEnd ? cancelEnd : successEnd,
+			};
 		}
-
-		if (this.LastImportCancelled) {
-			const cooldownEnd = addHours(this.LastImportCancelled, Gang.IMPORT_CANCEL_COOLDOWN_HOURS);
-			if (isFuture(cooldownEnd)) {
-				return { can: false, reason: GangImportFailureReason.CancelCooldown };
-			}
+		if (cancelEnd && isFuture(cancelEnd)) {
+			return { can: false, reason: GangImportFailureReason.CancelCooldown, cooldownEndsAt: cancelEnd };
 		}
 
 		const cost = this.GetImportCost();

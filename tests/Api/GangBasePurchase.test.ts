@@ -5,6 +5,12 @@ import { GangBaseId } from "#core/types/GangBases";
 import { sequelize } from "#core/database/Database";
 import { gangResolvers } from "#api/graphql/resolvers/gangs";
 import { SituationId } from "#core/types/Ids";
+import { Gangs } from "#core/database/Gangs";
+import { GangRepository } from "#core/repositories/GangRepository";
+import { GangMemberRepository } from "#core/repositories/GangMemberRepository";
+import { GangRoleRepository } from "#core/repositories/GangRoleRepository";
+import { UserRepository } from "#core/repositories/UserRepository";
+import { GangColorId } from "#core/types/GangColors";
 
 vi.mock("#core/database/Database", () => ({
 	sequelize: new Sequelize({ dialect: "sqlite", storage: ":memory:", logging: false }),
@@ -60,6 +66,36 @@ describe("gang base purchase", () => {
 		}
 		finally {
 			getGang.mockRestore();
+		}
+	});
+
+	it("exposes the shipment cooldown only to users allowed to view shipment details", async () => {
+		const lastShipmentCancelled = new Date();
+		const gang = Gangs.build({
+			id: 1, name: "Gang", acronym: "G", leaderId: "leader", baseId: GangBaseId.Airport,
+			level: 1, money: 1_000_000, experience: 0, color: GangColorId.Grey,
+			image: null, description: "", createdAt: new Date(), shipmentArrivesAt: null,
+			lastShipmentSuccess: null, lastShipmentCancelled,
+		});
+		const spies = [
+			vi.spyOn(GangRepository, "FindById").mockResolvedValue(gang),
+			vi.spyOn(GangMemberRepository, "FindAllByGang").mockResolvedValue([]),
+			vi.spyOn(GangRoleRepository, "FindAllByGangId").mockResolvedValue([]),
+			vi.spyOn(UserRepository, "FindById").mockResolvedValue(null),
+		];
+		try {
+			const context = (userId: string) => ({
+				user: { userId, username: userId, avatar: null, role: "PLAYER" as const, situationId: SituationId.Idling },
+			});
+			const leader = await gangResolvers.Query.gang(null, { id: "1" }, context("leader"));
+			const outsider = await gangResolvers.Query.gang(null, { id: "1" }, context("outsider"));
+
+			expect(leader?.importCooldownEndsAt).toBe(new Date(lastShipmentCancelled.getTime() + 6 * 3_600_000).toISOString());
+			expect(leader?.canStartImport).toBe(false);
+			expect(outsider?.importCooldownEndsAt).toBeNull();
+		}
+		finally {
+			spies.forEach(spy => spy.mockRestore());
 		}
 	});
 });

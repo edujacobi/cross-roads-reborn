@@ -341,6 +341,7 @@ const inviteTargetOptions = computed(() =>
 );
 const { mutate: startGangImport, loading: startingImport } = useMutation(StartGangImportDocument);
 const { mutate: cancelGangImport, loading: cancellingImport } = useMutation(CancelGangImportDocument);
+const isImportStartConfirmationOpen = ref(false);
 const isImportCancelConfirmationOpen = ref(false);
 const importProgressTime = ref(Date.now());
 let importProgressTimer: ReturnType<typeof setInterval> | undefined;
@@ -365,6 +366,22 @@ const importProgress = computed(() => {
 	return Math.min(100, Math.max(0, ((importProgressTime.value - startedAtMs) / durationMs) * 100));
 });
 
+const importCooldownActive = computed(
+	() =>
+		!!gang.value?.importCooldownEndsAt &&
+		new Date(gang.value.importCooldownEndsAt).getTime() > importProgressTime.value,
+);
+watch(importCooldownActive, (active, wasActive) => {
+	if (wasActive && !active) {
+		void refetch().catch((caughtError: unknown) => {
+			showToast({
+				text: caughtError instanceof Error ? caughtError.message : "Erro ao atualizar a importação.",
+				variant: "error",
+			});
+		});
+	}
+});
+
 function openInvestmentRobberyModal() {
 	investmentTargetSearch.value = "";
 	investmentTargetId.value = "";
@@ -378,7 +395,8 @@ async function startGangShipmentImport() {
 			text: result?.message ?? "Falha ao iniciar a importação.",
 			variant: result?.success ? "success" : "error",
 		});
-		if (result?.success) await refetch();
+		isImportStartConfirmationOpen.value = false;
+		await refetch();
 	} catch (caughtError: unknown) {
 		showToast({ text: caughtError instanceof Error ? caughtError.message : "Erro inesperado.", variant: "error" });
 	}
@@ -1363,8 +1381,14 @@ async function updateGangMoney() {
 							>
 								Comprar base
 							</BaseButton>
+							<small
+								v-if="importCooldownActive && gang.importCooldownEndsAt"
+								:data-popover-text="longDateTime(gang.importCooldownEndsAt)"
+							>
+								Importação disponível {{ relative(gang.importCooldownEndsAt, true) }}
+							</small>
 							<BaseButton
-								v-if="gang.base && gang.canViewShipmentInfo && gang.canImport && gang.shipmentArrivesAt"
+								v-else-if="gang.base && gang.canViewShipmentInfo && gang.canImport && gang.shipmentArrivesAt"
 								variant="danger"
 								:disabled="cancellingImport"
 								@click="isImportCancelConfirmationOpen = true"
@@ -1375,7 +1399,7 @@ async function updateGangMoney() {
 								v-else-if="gang.base && gang.canViewShipmentInfo && gang.canImport"
 								variant="secondary"
 								:disabled="startingImport || !gang.canStartImport"
-								@click="startGangShipmentImport()"
+								@click="isImportStartConfirmationOpen = true"
 							>
 								Iniciar importação
 							</BaseButton>
@@ -1906,6 +1930,7 @@ async function updateGangMoney() {
 							step="1"
 							required
 							:model-value="depositAmount"
+							placeholder="100000"
 							@update:model-value="depositAmount = String($event)"
 						/>
 						<p class="gang-deposit-limits">Valor máximo: {{ formatMoney(maxDepositAmount) }}</p>
@@ -2110,6 +2135,33 @@ async function updateGangMoney() {
 					</BaseButton>
 				</div>
 			</div>
+
+			<BaseModal
+				v-model:open="isImportStartConfirmationOpen"
+				title="Iniciar importação"
+				:dismissible="!startingImport"
+			>
+				<p>
+					Deseja iniciar a importação por {{ formatMoney(gang.importCost ?? 0) }} do caixa da gangue? Chance de sucesso:
+					{{ Math.floor((gang.importSuccessChance ?? 0) * 100) }}%.
+				</p>
+				<template #footer>
+					<BaseButton
+						variant="secondary"
+						:disabled="startingImport"
+						@click="isImportStartConfirmationOpen = false"
+					>
+						Voltar
+					</BaseButton>
+					<BaseButton
+						variant="primary"
+						:disabled="startingImport"
+						@click="startGangShipmentImport()"
+					>
+						{{ startingImport ? "Iniciando..." : "Confirmar importação" }}
+					</BaseButton>
+				</template>
+			</BaseModal>
 
 			<BaseModal
 				:open="isImportCancelConfirmationOpen"

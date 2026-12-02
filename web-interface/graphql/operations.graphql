@@ -645,6 +645,7 @@ query GetGangDetail($id: ID!) {
 		shipmentArrivesAt
 		importCost
 		importSuccessChance
+		importCooldownEndsAt
 		canImport
 		canStartImport
 		canViewShipmentInfo

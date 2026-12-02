@@ -134,7 +134,7 @@ export const gangResolvers: {
 			importState.ImportArrivesAt = gang.shipmentArrivesAt;
 			importState.LastImportSuccess = gang.lastShipmentSuccess;
 			importState.LastImportCancelled = gang.lastShipmentCancelled;
-			const canStartImport = (await importState.CanStartImport()).can;
+			const importCheck = importState.CanStartImport();
 			const canViewGangPrivateInfo = authUser.role === "DEVELOPER"
 				|| gang.leaderId === authUser.userId
 				|| members.some(member => member.userId === authUser.userId);
@@ -223,8 +223,9 @@ export const gangResolvers: {
 				shipmentArrivesAt: canViewShipmentInfo ? gang.shipmentArrivesAt?.toISOString() ?? null : null,
 				importCost: canViewShipmentInfo ? importState.GetImportCost() : null,
 				importSuccessChance: canViewShipmentInfo ? importState.GetImportSuccessChance() : null,
+				importCooldownEndsAt: canViewShipmentInfo ? importCheck.cooldownEndsAt?.toISOString() ?? null : null,
 				canImport,
-				canStartImport: canViewShipmentInfo ? canStartImport : null,
+				canStartImport: canViewShipmentInfo ? importCheck.can : null,
 				canViewShipmentInfo,
 				heistTarget: getWeeklyTarget().VaultType.toUpperCase(),
 				leaderId: gang.leaderId,
