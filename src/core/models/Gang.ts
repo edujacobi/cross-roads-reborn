@@ -1538,6 +1538,42 @@ export class Gang {
 		return await Promise.all(promises);
 	}
 
+	async NotifyMembersOfRecruitmentJoin(user: User): Promise<void> {
+		const message = {
+			[Language.English]: `**${user.GetNameWithImage()}** joined the gang through recruitment.`,
+			[Language.Portuguese]: `**${user.GetNameWithImage()}** entrou para a gangue pelo recrutamento.`,
+			[Language.Spanish]: `**${user.GetNameWithImage()}** se unió a la cuadrilla mediante el reclutamiento.`,
+		} satisfies Record<Language, string>;
+		const recipients = this.Members.filter(member => member.UserId !== user.Id);
+		const deliveries = recipients.flatMap(member => [
+			{
+				member,
+				channel: "Discord DM",
+				promise: this.ComunicateMember(member, message),
+			},
+			{
+				member,
+				channel: "web push",
+				promise: WebPush.Send(member.UserId, message[Language.Portuguese]),
+			},
+		]);
+		const results = await Promise.allSettled(
+			deliveries.map(delivery => delivery.promise),
+		);
+
+		results.forEach((result, index) => {
+			if (result.status === "rejected") {
+				logger.warn({
+					error: result.reason,
+					gangId: this.Id,
+					memberId: deliveries[index].member.UserId,
+					newMemberId: user.Id,
+					channel: deliveries[index].channel,
+				}, "Failed to send gang recruitment join notification.");
+			}
+		});
+	}
+
 	/**
 	 * Gets the emote representing a member's permission level.
 	 * @param member The gang member.
@@ -1743,6 +1779,7 @@ export class Gang {
 		}
 		const joined = await this.AcceptInvite(user);
 		if (joined) {
+			await this.NotifyMembersOfRecruitmentJoin(user);
 			return { success: true };
 		}
 		return { success: false, reason: "failedToJoin" };
@@ -1869,6 +1906,7 @@ export class Gang {
 
 		const joined = await this.AcceptInvite(applicant);
 		if (joined) {
+			await this.NotifyMembersOfRecruitmentJoin(applicant);
 			const body = `Sua solicitação para entrar na gangue ${this.Name} foi aceita!`;
 			await NotificationHistory.Record(applicant.Id, body, `gang-join-request:${requestId}:accepted`, NotificationType.Gang);
 			await WebPush.Send(applicant.Id, body);

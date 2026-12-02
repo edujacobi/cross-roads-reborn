@@ -9,6 +9,7 @@ import { User } from "#core/models/User";
 import { Notification } from "#core/models/Notification";
 import { WebPush } from "#core/models/WebPush";
 import { NotificationHistory } from "#core/models/NotificationHistory";
+import { Language } from "#core/models/Language";
 import { NotificationType } from "#core/types/Notifications";
 import { GangBaseId } from "#core/types/GangBases";
 import { GangRecruitmentType, GangJoinRequestStatus } from "#core/types/GangRecruitment";
@@ -372,6 +373,92 @@ describe("Gang Model - Joining", () => {
 				reason: "depositCooldown",
 			});
 			expect(acceptInvite).not.toHaveBeenCalled();
+		}
+		finally {
+			vi.restoreAllMocks();
+		}
+	});
+
+	it("notifies existing members after a user joins through open recruitment", async () => {
+		const gang = new Gang();
+		gang.RecruitmentType = GangRecruitmentType.Open;
+		const user = new User("new-member");
+		user.Money = Gang.JOIN_COST;
+		vi.spyOn(GangMemberRepository, "FindByUserId").mockResolvedValue(null);
+		vi.spyOn(GangDepositCooldownRepository, "FindLastDepositAt").mockResolvedValue(null);
+		vi.spyOn(gang, "AcceptInvite").mockResolvedValue(true);
+		const notifyMembers = vi.spyOn(gang, "NotifyMembersOfRecruitmentJoin").mockResolvedValue();
+
+		try {
+			await expect(gang.JoinOpenGang(user)).resolves.toEqual({ success: true });
+			expect(notifyMembers).toHaveBeenCalledExactlyOnceWith(user);
+		}
+		finally {
+			vi.restoreAllMocks();
+		}
+	});
+
+	it("notifies existing members after an approved request joins", async () => {
+		const gang = new Gang();
+		gang.Id = 1;
+		gang.LeaderId = "leader";
+		const applicant = new User("applicant");
+		applicant.Money = Gang.JOIN_COST;
+		const request = GangJoinRequests.build({
+			id: 13,
+			gangId: gang.Id,
+			userId: applicant.Id,
+			status: GangJoinRequestStatus.Pending,
+		});
+		vi.spyOn(GangJoinRequestsRepository, "FindById").mockResolvedValue(request);
+		vi.spyOn(GangMemberRepository, "FindByUserId").mockResolvedValue(null);
+		vi.spyOn(User.prototype, "GetSimpleInfo").mockResolvedValue(applicant);
+		vi.spyOn(GangDepositCooldownRepository, "FindLastDepositAt").mockResolvedValue(null);
+		vi.spyOn(GangJoinRequestsRepository, "UpdateStatusIfCurrent").mockResolvedValue(true);
+		vi.spyOn(gang, "AcceptInvite").mockResolvedValue(true);
+		const notifyMembers = vi.spyOn(gang, "NotifyMembersOfRecruitmentJoin").mockResolvedValue();
+		vi.spyOn(NotificationHistory, "Record").mockResolvedValue(true);
+		vi.spyOn(WebPush, "Send").mockResolvedValue();
+
+		try {
+			await expect(gang.ResolveJoinRequest(new User("leader"), request.id, true)).resolves.toEqual({
+				success: true,
+			});
+			expect(notifyMembers).toHaveBeenCalledExactlyOnceWith(applicant);
+		}
+		finally {
+			vi.restoreAllMocks();
+		}
+	});
+
+	it("sends a recruitment join message localized to each existing member", async () => {
+		const gang = new Gang();
+		const user = new User("new-member");
+		const existingMember = {
+			UserId: "existing-member",
+			Nickname: "Existing",
+			PermissionCount: 0,
+			RoleId: 1,
+			RoleName: "Member",
+			Deposit: { Time: new Date(), Amount: 0 },
+		};
+		const joiningMember = { ...existingMember, UserId: user.Id };
+		gang.Members = [existingMember, joiningMember];
+		const communicateMember = vi.spyOn(gang, "ComunicateMember").mockResolvedValue(undefined);
+		const sendPush = vi.spyOn(WebPush, "Send").mockResolvedValue();
+		const formattedName = user.GetNameWithImage();
+
+		try {
+			await gang.NotifyMembersOfRecruitmentJoin(user);
+			expect(communicateMember).toHaveBeenCalledExactlyOnceWith(existingMember, {
+				[Language.English]: `**${formattedName}** joined the gang through recruitment.`,
+				[Language.Portuguese]: `**${formattedName}** entrou para a gangue pelo recrutamento.`,
+				[Language.Spanish]: `**${formattedName}** se unió a la cuadrilla mediante el reclutamiento.`,
+			});
+			expect(sendPush).toHaveBeenCalledExactlyOnceWith(
+				existingMember.UserId,
+				`**${formattedName}** entrou para a gangue pelo recrutamento.`,
+			);
 		}
 		finally {
 			vi.restoreAllMocks();
