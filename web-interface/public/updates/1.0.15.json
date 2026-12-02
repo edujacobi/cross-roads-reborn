@@ -1,0 +1,32 @@
+{
+	"version": "1.0.15",
+	"title": "Diversas melhorias gerais",
+	"comment": "",
+	"date": "02/12/2026",
+	"sections": [
+		{
+			"title": "Melhorias nas gangues",
+			"description": "Agora você pode aceitar ou recusar convites de gangue diretamente pela interface.\nOs membros também recebem uma notificação quando alguém entra por recrutamento.\nNão é possível entrar numa nova gangue se você depositou em outra a menos de 12 horas.\nO cargo padrão de MEMBRO também não pode mais ser alterado.",
+			"imageUrl": "/images/situations/gang-action.png"
+		},
+		{
+			"title": "Importações",
+			"description": "Importações agora possuem uma confirmação, além de indicar o tempo até poder importar novamente.",
+			"imageUrl": "/images/ui_elements/imports.png"
+		},
+		{
+			"title": "Notificações push de roubos/espancamentos",
+			"description": "As notificações agora serão atualizadas com o resultado final.\nCorrigidas as notificações de \"Livre\" e \"Curado\" no roubo a investimento.\nAo tentar realizar um roubo a investimento antes do possível, o tempo de espera será exibido.",
+			"imageUrl": "/images/situations/robbery.png"
+		},
+		{
+			"title": "Loja e inventário",
+			"description": "Os itens do carrinho da loja continuam salvos quando você sai ou recarrega a página. Os itens do inventário agora aparecem ordenados por ID.",
+			"imageUrl": "/images/ui_elements/inventory.png"
+		},
+		{
+			"title": "Melhorias gerais",
+			"description": "Os seletores ficaram mais fáceis de usar em celulares."
+		}
+	]
+}
