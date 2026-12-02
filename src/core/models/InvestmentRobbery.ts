@@ -11,6 +11,7 @@ import { Language } from "./Language";
 import { formatMoney } from "#bot/utils/ui";
 import { RobHistoryRepository } from "#core/repositories/RobHistoryRepository";
 import { Prison } from "./Prison";
+import { Notification } from "./Notification";
 
 export enum InvestmentRobberyReason {
 	NoPermission,
@@ -254,6 +255,7 @@ export class InvestmentRobbery {
 					hospitalTime: this.Target.Hospital.Time,
 					robberyInvestmentDefending: false
 				});
+				await Notification.Hospital(this.Target);
 
 				result.defenderHospitalized = true;
 				result.defenderHospitalTime = this.Target.Hospital.Time;
@@ -281,6 +283,10 @@ export class InvestmentRobbery {
 					robbingUserId: null,
 					robberyParticipatingInGangAction: false
 				});
+				await Notification.Free(participant);
+				if (defenderJoined) {
+					await Notification.Hospital(participant);
+				}
 			}
 
 			if (defenderJoined) {
