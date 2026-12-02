@@ -152,6 +152,13 @@ defineProps<Props>();
 		margin-left: auto;
 		min-width: 0;
 		max-width: 100%;
+
+		@media (max-width: $bp-mobile) {
+			&:has(.base-selector.inline) {
+				flex-basis: 100%;
+				margin-left: 0;
+			}
+		}
 	}
 
 	&__footer {

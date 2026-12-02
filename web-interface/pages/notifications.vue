@@ -237,6 +237,7 @@ async function markRead(id?: string) {
 					id="notification-type"
 					:model-value="selectedType === null ? '' : String(selectedType)"
 					label="Filtrar"
+					variant="inline"
 					:options="typeOptions"
 					:disabled="!!pending"
 					@update:model-value="applyFilter"

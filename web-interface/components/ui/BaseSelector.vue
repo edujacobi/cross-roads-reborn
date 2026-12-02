@@ -19,7 +19,7 @@ interface Props {
 	placeholder?: string;
 	options: SelectorOption[];
 	disabled?: boolean;
-	variant?: "collumn" | "row";
+	variant?: "collumn" | "row" | "inline";
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -253,6 +253,23 @@ watch(isOpen, (open) => {
 	&.collumn {
 		flex-direction: column;
 		align-items: flex-start;
+	}
+
+	&.inline {
+		flex-direction: row;
+		align-items: center;
+
+		@media (max-width: $bp-mobile) {
+			width: 100%;
+
+			.selector-wrapper {
+				width: auto;
+			}
+
+			.selector-label {
+				margin: 0;
+			}
+		}
 	}
 
 	@media (max-width: $bp-mobile) {

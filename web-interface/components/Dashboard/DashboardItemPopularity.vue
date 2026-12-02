@@ -51,6 +51,7 @@ const sortOptions: SelectorOption[] = [
 			<BaseSelector
 				id="sort-by"
 				v-model="sortBy"
+				variant="inline"
 				label="Ordenar por"
 				:options="sortOptions"
 			/>

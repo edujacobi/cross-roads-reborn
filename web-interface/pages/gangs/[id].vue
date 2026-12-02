@@ -1250,6 +1250,7 @@ async function updateGangMoney() {
 							<BaseSelector
 								id="gang-members-sort"
 								label="Ordenar por"
+								variant="inline"
 								:options="memberSortOptions"
 								:model-value="memberSort"
 								@update:model-value="memberSort = $event"
