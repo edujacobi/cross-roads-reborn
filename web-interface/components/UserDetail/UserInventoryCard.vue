@@ -39,7 +39,7 @@ const pendingBundle = ref<GetMySkinBundlesQuery["mySkinBundles"][number] | null>
 const { result, loading, error, refetch } = useQuery(GetUserInventoryDocument, () => ({ id: props.userId }), {
 	fetchPolicy: "cache-and-network",
 });
-const items = computed(() => result.value?.user?.items ?? []);
+const items = computed(() => [...(result.value?.user?.items ?? [])].sort((a, b) => a.id - b.id));
 const {
 	result: skinBundlesResult,
 	loading: skinBundlesLoading,
