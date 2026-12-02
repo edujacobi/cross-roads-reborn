@@ -877,23 +877,26 @@ export class User {
 
 	/**
 	 * Claims the vote reward from Top.gg.
-	 * @param votedAt Optional timestamp of the vote from Top.gg.
+	 * @param votedAt Timestamp of the vote from Top.gg.
 	 */
-	async ClaimVoteReward(votedAt?: Date) {
+	async ClaimVoteReward(votedAt: Date): Promise<boolean> {
 		const reward = 10;
-		this.Vote.LastClaim = votedAt || new Date();
-		this.Vote.Count += 1;
-		this.SpecialCoin += reward;
+		const now = new Date();
+		const age = now.getTime() - votedAt.getTime();
+		if (!Number.isFinite(age) || age < 0 || age >= 12 * 60 * 60 * 1_000) return false;
 
-		await this.Update({
-			lastVoteClaim: this.Vote.LastClaim,
-			voteCount: this.Vote.Count,
-			specialCoin: this.SpecialCoin,
-		});
+		const claimed = await UserRepository.ClaimVoteReward(this.Id, votedAt, addHours(now, -11));
+		const stored = await UserRepository.FindById(this.Id, ["lastVoteClaim", "voteCount", "specialCoin"]);
+		if (!stored) throw new Error(`User ${this.Id} was not found after claiming a vote reward.`);
+		this.Vote.LastClaim = stored.lastVoteClaim;
+		this.Vote.Count = stored.voteCount;
+		this.SpecialCoin = stored.specialCoin;
+		if (!claimed) return false;
 
-		await Notification.Vote(this, this.Vote.LastClaim);
+		await Notification.Vote(this, votedAt);
 
 		Log.Success(`User ${this.Nickname} (Id: ${this.Id}) received ${reward} Special Coins for voting! Total votes: ${this.Vote.Count}`);
+		return true;
 	}
 
 	/**

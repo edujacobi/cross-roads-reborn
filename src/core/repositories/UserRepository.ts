@@ -93,6 +93,26 @@ export class UserRepository {
 		return actionTransaction.getStore() !== undefined;
 	}
 
+	static async ClaimVoteReward(id: string, votedAt: Date, eligibleBefore: Date): Promise<boolean> {
+		const [affected] = await Users.update(
+			{
+				lastVoteClaim: votedAt,
+				voteCount: literal("voteCount + 1"),
+				specialCoin: literal("specialCoin + 10"),
+			},
+			{
+				where: {
+					id,
+					[Op.or]: [
+						{ lastVoteClaim: null },
+						{ lastVoteClaim: { [Op.lt]: votedAt, [Op.lte]: eligibleBefore } },
+					],
+				},
+			},
+		);
+		return affected === 1;
+	}
+
 	static async GiftVipForDays(giverId: string, receiverId: string, days: number, price: number): Promise<boolean> {
 		return await sequelize.transaction(async (transaction) => {
 			const receiver = await Users.findByPk(receiverId, { transaction });

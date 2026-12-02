@@ -6,7 +6,7 @@ import { formatMoney } from "#bot/utils/ui";
 import { Language, type Localization } from "#core/models/Language";
 import type { User } from "#core/models/User";
 import { Log } from "#shared/log";
-import { addHours, differenceInHours } from "date-fns";
+import { addHours } from "date-fns";
 import { ButtonBuilder, ButtonStyle, type ChatInputCommandInteraction, Locale, SlashCommandBuilder, time, TimestampStyles } from "discord.js";
 
 interface TopGGCheckResponse {
@@ -86,16 +86,14 @@ module.exports = {
 			.addLargeSeparator();
 
 
-		if (!user.CanClaimVote()) {
+		const replyCooldown = () => {
 			const nextVoteTime = user.Vote.LastClaim ? time(addHours(user.Vote.LastClaim, 12), TimestampStyles.RelativeTime) : s.neverVoted;
-
-			container
-				.addTexts([
-					s.cooldown(nextVoteTime),
-				])
-				.addFooter();
-
+			container.addTexts([s.cooldown(nextVoteTime)]).addFooter();
 			return replyWithContainer(interaction, container);
+		};
+
+		if (!user.CanClaimVote()) {
+			return replyCooldown();
 		}
 
 		// Fetch Top.gg API
@@ -109,9 +107,9 @@ module.exports = {
 				const data = await response.json() as TopGGCheckResponse;
 				if (data.created_at) {
 					const date = new Date(data.created_at);
-					const diff = differenceInHours(new Date(), date);
+					const age = Date.now() - date.getTime();
 
-					if (diff < 12) {
+					if (age >= 0 && age < 12 * 60 * 60 * 1_000) {
 						votedAt = date;
 					}
 				}
@@ -127,7 +125,7 @@ module.exports = {
 
 
 		if (votedAt) {
-			await user.ClaimVoteReward(votedAt);
+			if (!await user.ClaimVoteReward(votedAt)) return replyCooldown();
 
 			container
 				.addTexts([
