@@ -70,6 +70,7 @@ describe("GraphQL schema", () => {
 		const getUser = vi.spyOn(User.prototype, "GetInfo").mockResolvedValue(targetUser);
 		const canInvite = vi.spyOn(gang, "CanInvite").mockReturnValue(true);
 		const joinCost = vi.spyOn(gang, "GetJoinCost").mockReturnValue(75);
+		vi.spyOn(gang, "GetJoinCooldownEnd").mockResolvedValue(null);
 		const acceptInvite = vi.spyOn(gang, "AcceptInvite").mockResolvedValue(true);
 
 		try {

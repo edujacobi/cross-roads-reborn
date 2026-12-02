@@ -14,6 +14,7 @@ import { migrateAdminAuditLogsV3 } from "#core/database/migrations/AdminAuditLog
 import { migrateAdminAuditLogsV4 } from "#core/database/migrations/AdminAuditLogsV4";
 import { migrateAdminAuditLogsV5 } from "#core/database/migrations/AdminAuditLogsV5";
 import { migrateGangRecruitment } from "#core/database/migrations/GangRecruitment";
+import { migrateGangDepositCooldowns } from "#core/database/migrations/GangDepositCooldowns";
 import { migrateNotificationHistoryTypes } from "#core/database/migrations/NotificationHistoryTypes";
 import { Dashboard } from "#core/models/Dashboard";
 import { cleanupActiveEscapes, Prison } from "#core/models/Prison";
@@ -181,6 +182,7 @@ async function startApplication() {
 	await migrateAdminAuditLogsV4();
 	await migrateAdminAuditLogsV5();
 	await migrateGangRecruitment();
+	await migrateGangDepositCooldowns();
 	await migrateNotificationHistoryTypes();
 	await NotificationHistory.Initialize();
 	await Prison.Initialize();

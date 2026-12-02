@@ -1387,9 +1387,16 @@ module.exports = {
 							const success = await gang.AcceptInvite(target);
 
 							if (!success) {
-								descriptionPrivate = sT.notSuccess.private(gang.Name, gang.Acronym);
-								descriptionChannel = sI.notSuccess.channel(target.GetNameWithImage());
-								portugueseDescription = portuguese.notSuccess.channel(target.GetNameWithImage());
+								if (await gang.GetJoinCooldownEnd(target.Id)) {
+									descriptionPrivate = sT.joinCooldown.private();
+									descriptionChannel = sI.joinCooldown.channel(target.GetNameWithImage());
+									portugueseDescription = portuguese.joinCooldown.channel(target.GetNameWithImage());
+								}
+								else {
+									descriptionPrivate = sT.notSuccess.private(gang.Name, gang.Acronym);
+									descriptionChannel = sI.notSuccess.channel(target.GetNameWithImage());
+									portugueseDescription = portuguese.notSuccess.channel(target.GetNameWithImage());
+								}
 							}
 							else {
 								descriptionPrivate = sT.success.private(gang.Name, gang.Acronym);

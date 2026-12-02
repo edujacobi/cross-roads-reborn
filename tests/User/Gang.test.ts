@@ -1,10 +1,12 @@
 import { describe, it, expect, vi } from "vitest";
 import { Gang, GangPermission } from "#core/models/Gang";
 import { GangMemberRepository } from "#core/repositories/GangMemberRepository";
+import { GangDepositCooldownRepository } from "#core/repositories/GangDepositCooldownRepository";
 import { GangJoinRequestsRepository } from "#core/repositories/GangJoinRequestsRepository";
 import { GangRepository } from "#core/repositories/GangRepository";
 import { GangJoinRequests } from "#core/database/GangJoinRequests";
 import { User } from "#core/models/User";
+import { Notification } from "#core/models/Notification";
 import { WebPush } from "#core/models/WebPush";
 import { NotificationHistory } from "#core/models/NotificationHistory";
 import { NotificationType } from "#core/types/Notifications";
@@ -264,6 +266,8 @@ describe("Gang Model - Joining", () => {
 		const updateUser = vi.spyOn(user, "Update").mockResolvedValue(true);
 		const loadMembers = vi.spyOn(gang, "LoadMembers").mockResolvedValue();
 		const cancelRequests = vi.spyOn(GangJoinRequestsRepository, "CancelUserPendingRequests").mockResolvedValue(0);
+		const lastDeposit = vi.spyOn(GangDepositCooldownRepository, "FindLastDepositAt").mockResolvedValue(null);
+		const recordDeposit = vi.spyOn(GangDepositCooldownRepository, "RecordDeposit").mockResolvedValue();
 
 		try {
 			await expect(gang.AcceptInvite(user)).resolves.toBe(true);
@@ -273,6 +277,8 @@ describe("Gang Model - Joining", () => {
 			expect(updateUser).toHaveBeenCalledExactlyOnceWith({ money: 0 });
 			expect(updateGang).toHaveBeenCalledExactlyOnceWith();
 			expect(cancelRequests).toHaveBeenCalledExactlyOnceWith(user.Id);
+			expect(lastDeposit).toHaveBeenCalledExactlyOnceWith(user.Id);
+			expect(recordDeposit).toHaveBeenCalledExactlyOnceWith(user.Id, expect.any(Date));
 		}
 		finally {
 			findMembership.mockRestore();
@@ -280,6 +286,157 @@ describe("Gang Model - Joining", () => {
 			updateUser.mockRestore();
 			loadMembers.mockRestore();
 			cancelRequests.mockRestore();
+			lastDeposit.mockRestore();
+			recordDeposit.mockRestore();
+		}
+	});
+
+	it("rejects joining any gang within 12 hours of a deposit", async () => {
+		const gang = new Gang();
+		gang.Id = 1;
+		gang.Roles = [{ Id: 2, Name: "Member", Permissions: [] }];
+		const user = new User("recent-depositor");
+		user.Money = Gang.JOIN_COST;
+		const lastDepositAt = new Date(Date.now() - 11 * 60 * 60_000);
+		const findMembership = vi.spyOn(GangMemberRepository, "FindByUserId").mockResolvedValue(null);
+		const findLastDeposit = vi.spyOn(GangDepositCooldownRepository, "FindLastDepositAt").mockResolvedValue(lastDepositAt);
+		const recordDeposit = vi.spyOn(GangDepositCooldownRepository, "RecordDeposit");
+
+		try {
+			await expect(gang.AcceptInvite(user)).resolves.toBe(false);
+			expect(user.Money).toBe(Gang.JOIN_COST);
+			expect(findLastDeposit).toHaveBeenCalledWith(user.Id);
+			expect(recordDeposit).not.toHaveBeenCalled();
+		}
+		finally {
+			findMembership.mockRestore();
+			findLastDeposit.mockRestore();
+			recordDeposit.mockRestore();
+		}
+	});
+
+	it("allows joining once the 12-hour deposit cooldown has elapsed", async () => {
+		const gang = new Gang();
+		const lastDepositAt = new Date(Date.now() - 13 * 60 * 60_000);
+		vi.spyOn(GangDepositCooldownRepository, "FindLastDepositAt").mockResolvedValue(lastDepositAt);
+
+		try {
+			await expect(gang.GetJoinCooldownEnd("user")).resolves.toBeNull();
+		}
+		finally {
+			vi.restoreAllMocks();
+		}
+	});
+
+	it("does not charge a join if its cooldown timestamp cannot be saved", async () => {
+		const gang = new Gang();
+		gang.Id = 1;
+		gang.Roles = [{ Id: 2, Name: "Member", Permissions: [] }];
+		const user = new User("new-member");
+		user.Money = Gang.JOIN_COST;
+		vi.spyOn(GangMemberRepository, "FindByUserId").mockResolvedValue(null);
+		vi.spyOn(GangDepositCooldownRepository, "FindLastDepositAt").mockResolvedValue(null);
+		vi.spyOn(GangDepositCooldownRepository, "RecordDeposit").mockRejectedValue(new Error("storage unavailable"));
+		const createMember = vi.spyOn(GangMemberRepository, "Create");
+		const updateGang = vi.spyOn(gang, "Update");
+		const updateUser = vi.spyOn(user, "Update");
+
+		try {
+			await expect(gang.AcceptInvite(user)).resolves.toBe(false);
+			expect(user.Money).toBe(Gang.JOIN_COST);
+			expect(gang.Money).toBe(0);
+			expect(createMember).not.toHaveBeenCalled();
+			expect(updateGang).not.toHaveBeenCalled();
+			expect(updateUser).not.toHaveBeenCalled();
+		}
+		finally {
+			vi.restoreAllMocks();
+		}
+	});
+
+	it("reports the deposit cooldown when joining through open recruitment", async () => {
+		const gang = new Gang();
+		gang.Id = 1;
+		gang.RecruitmentType = GangRecruitmentType.Open;
+		const user = new User("recent-depositor");
+		user.Money = Gang.JOIN_COST;
+		vi.spyOn(GangMemberRepository, "FindByUserId").mockResolvedValue(null);
+		vi.spyOn(GangDepositCooldownRepository, "FindLastDepositAt").mockResolvedValue(
+			new Date(Date.now() - 11 * 60 * 60_000),
+		);
+		const acceptInvite = vi.spyOn(gang, "AcceptInvite");
+
+		try {
+			await expect(gang.JoinOpenGang(user)).resolves.toEqual({
+				success: false,
+				reason: "depositCooldown",
+			});
+			expect(acceptInvite).not.toHaveBeenCalled();
+		}
+		finally {
+			vi.restoreAllMocks();
+		}
+	});
+
+	it("keeps an approval request pending when the applicant deposited recently", async () => {
+		const gang = new Gang();
+		gang.Id = 1;
+		gang.LeaderId = "leader";
+		const applicant = new User("applicant");
+		applicant.Money = Gang.JOIN_COST;
+		const request = GangJoinRequests.build({
+			id: 12,
+			gangId: gang.Id,
+			userId: applicant.Id,
+			status: GangJoinRequestStatus.Pending,
+		});
+		vi.spyOn(GangJoinRequestsRepository, "FindById").mockResolvedValue(request);
+		vi.spyOn(GangMemberRepository, "FindByUserId").mockResolvedValue(null);
+		vi.spyOn(User.prototype, "GetSimpleInfo").mockResolvedValue(applicant);
+		vi.spyOn(GangDepositCooldownRepository, "FindLastDepositAt").mockResolvedValue(
+			new Date(Date.now() - 11 * 60 * 60_000),
+		);
+		const updateRequest = vi.spyOn(GangJoinRequestsRepository, "UpdateStatusIfCurrent");
+
+		try {
+			await expect(gang.ResolveJoinRequest(new User("leader"), 12, true)).resolves.toEqual({
+				success: false,
+				reason: "depositCooldown",
+			});
+			expect(updateRequest).not.toHaveBeenCalled();
+		}
+		finally {
+			vi.restoreAllMocks();
+		}
+	});
+
+	it("updates the global deposit timestamp when a member deposits", async () => {
+		const gang = new Gang();
+		gang.Id = 1;
+		const user = new User("member");
+		user.Money = 10_000;
+		vi.spyOn(GangMemberRepository, "FindByUserId").mockResolvedValue({
+			gangId: gang.Id,
+			depositAmount: 0,
+		} as never);
+		const updateDeposit = vi.spyOn(GangMemberRepository, "UpdateDeposit").mockResolvedValue();
+		const recordDeposit = vi.spyOn(GangDepositCooldownRepository, "RecordDeposit").mockResolvedValue();
+		vi.spyOn(Notification, "GangDepositAgain").mockResolvedValue();
+		vi.spyOn(user, "Update").mockResolvedValue(true);
+		vi.spyOn(gang, "AddExperience").mockResolvedValue(true);
+
+		try {
+			await gang.Deposit(user, 1_000);
+			expect(recordDeposit).toHaveBeenCalledExactlyOnceWith(user.Id, expect.any(Date));
+			expect(updateDeposit).toHaveBeenCalledExactlyOnceWith(
+				user.Id,
+				gang.Id,
+				1_000,
+				expect.any(Date),
+			);
+		}
+		finally {
+			vi.restoreAllMocks();
 		}
 	});
 });

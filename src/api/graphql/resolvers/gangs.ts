@@ -937,6 +937,7 @@ export const gangResolvers: {
 					declined: "You declined the gang invitation.",
 					failed: "The invitation is no longer valid.",
 					expired: "This gang invitation expired.",
+					joinCooldown: "You can only join a gang 12 hours after your last deposit.",
 				},
 				[Language.Portuguese]: {
 					invitation: `Você foi convidado para entrar na gangue **${gang.Name} [${gang.Acronym}]**.`,
@@ -946,6 +947,7 @@ export const gangResolvers: {
 					declined: "Você recusou o convite da gangue.",
 					failed: "Este convite não é mais válido.",
 					expired: "Este convite para a gangue expirou.",
+					joinCooldown: "Você só pode entrar em uma gangue 12 horas após seu último depósito.",
 				},
 				[Language.Spanish]: {
 					invitation: `Te invitaron a unirte a la cuadrilla **${gang.Name} [${gang.Acronym}]**.`,
@@ -955,6 +957,7 @@ export const gangResolvers: {
 					declined: "Rechazaste la invitación.",
 					failed: "La invitación ya no es válida.",
 					expired: "La invitación a la cuadrilla expiró.",
+					joinCooldown: "Solo puedes unirte a una cuadrilla 12 horas después de tu último depósito.",
 				},
 			};
 			const strings = localizedStrings[targetUser.Language];
@@ -1003,12 +1006,20 @@ export const gangResolvers: {
 							Gang.GetById(gang.Id),
 							targetUser.GetInfo(),
 						]);
-						message = currentGang
-						&& currentGang.CanInvite(authUser.userId)
-						&& targetUser.Money >= currentGang.GetJoinCost()
-						&& await currentGang.AcceptInvite(targetUser)
-							? strings.accepted
-							: strings.failed;
+						if (
+							currentGang
+							&& currentGang.CanInvite(authUser.userId)
+							&& targetUser.Money >= currentGang.GetJoinCost()
+						) {
+							message = await currentGang.GetJoinCooldownEnd(targetUser.Id)
+								? strings.joinCooldown
+								: await currentGang.AcceptInvite(targetUser)
+									? strings.accepted
+									: strings.failed;
+						}
+						else {
+							message = strings.failed;
+						}
 					}
 					await invitation.edit({ content: message, components: [] });
 				}
@@ -1067,8 +1078,13 @@ export const gangResolvers: {
 				|| !targetUser
 				|| !gang.CanInvite(invite.inviterUserId)
 				|| targetUser.Money < gang.GetJoinCost()
-				|| !await gang.AcceptInvite(targetUser)
 			) {
+				return { success: false, message: "Não foi possível aceitar este convite. Verifique se você já está em uma gangue e se tem dinheiro suficiente." };
+			}
+			if (await gang.GetJoinCooldownEnd(targetUser.Id)) {
+				return { success: false, message: "Você só pode entrar em uma gangue 12 horas após seu último depósito." };
+			}
+			if (!await gang.AcceptInvite(targetUser)) {
 				return { success: false, message: "Não foi possível aceitar este convite. Verifique se você já está em uma gangue e se tem dinheiro suficiente." };
 			}
 			return { success: true, message: `Você entrou na gangue **${gang.Name}**.` };
@@ -1110,6 +1126,12 @@ export const gangResolvers: {
 					return {
 						success: false,
 						message: `Você precisa de ${formatMoney(gang.GetJoinCost(), Language.Portuguese)} para entrar nesta gangue.`,
+					};
+				}
+				if (result.reason === "depositCooldown") {
+					return {
+						success: false,
+						message: "Você só pode entrar em uma gangue 12 horas após seu último depósito.",
 					};
 				}
 				return {
@@ -1230,6 +1252,12 @@ export const gangResolvers: {
 					return {
 						success: false,
 						message: `O jogador não tem os ${formatMoney(gang.GetJoinCost(), Language.Portuguese)} necessários para entrar na gangue.`,
+					};
+				}
+				if (result.reason === "depositCooldown") {
+					return {
+						success: false,
+						message: "O jogador só poderá entrar em uma gangue 12 horas após seu último depósito.",
 					};
 				}
 				return { success: false, message: "Não foi possível processar a solicitação." };

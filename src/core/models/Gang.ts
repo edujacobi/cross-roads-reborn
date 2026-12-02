@@ -2,6 +2,7 @@ import { EmoteString } from "#bot/utils/emotes";
 import { formatMoney } from "#bot/utils/ui";
 import { GangRepository } from "#core/repositories/GangRepository";
 import { GangMemberRepository } from "#core/repositories/GangMemberRepository";
+import { GangDepositCooldownRepository } from "#core/repositories/GangDepositCooldownRepository";
 import { GangRoleRepository } from "#core/repositories/GangRoleRepository";
 import { UserRepository } from "#core/repositories/UserRepository";
 import type { Gangs } from "#core/database/Gangs";
@@ -600,6 +601,17 @@ export class Gang {
 	}
 
 	/**
+	 * Returns when the user may join a gang again after their last deposit.
+	 */
+	async GetJoinCooldownEnd(userId: string): Promise<Date | null> {
+		const lastDepositAt = await GangDepositCooldownRepository.FindLastDepositAt(userId);
+		if (!lastDepositAt) return null;
+
+		const cooldownEnd = addHours(lastDepositAt, Gang.TIME_BETWEEN_DEPOSITS);
+		return isFuture(cooldownEnd) ? cooldownEnd : null;
+	}
+
+	/**
 	 * Accepts an invite to the gang.
 	 * @param user The user accepting the invite.
 	 * @returns True if the user successfully joined, false otherwise.
@@ -611,6 +623,10 @@ export class Gang {
 			const existingMembership = await GangMemberRepository.FindByUserId(user.Id);
 
 			if (existingMembership) {
+				return false;
+			}
+
+			if (await this.GetJoinCooldownEnd(user.Id)) {
 				return false;
 			}
 
@@ -632,6 +648,9 @@ export class Gang {
 				return false;
 			}
 
+			const joinedAt = new Date();
+			await GangDepositCooldownRepository.RecordDeposit(user.Id, joinedAt);
+
 			user.Money -= joinCost;
 			this.Money += joinCost;
 
@@ -644,7 +663,7 @@ export class Gang {
 					gangId: this.Id,
 					userId: user.Id,
 					roleId: memberRole.Id,
-					depositTime: addHours(new Date(), Gang.TIME_BETWEEN_DEPOSITS * 2),
+					depositTime: addHours(joinedAt, Gang.TIME_BETWEEN_DEPOSITS * 2),
 				}),
 			]);
 
@@ -1596,13 +1615,15 @@ export class Gang {
 	 * @param amount The amount to deposit.
 	 */
 	async Deposit(user: User, amount: number) {
-		user.Money -= amount;
-		this.Money += amount;
-
 		const member = await GangMemberRepository.FindByUserId(user.Id);
 
 		if (member?.gangId === this.Id) {
-			const nextDepositTime = addHours(new Date(), Gang.TIME_BETWEEN_DEPOSITS);
+			const depositedAt = new Date();
+			await GangDepositCooldownRepository.RecordDeposit(user.Id, depositedAt);
+
+			user.Money -= amount;
+			this.Money += amount;
+			const nextDepositTime = addHours(depositedAt, Gang.TIME_BETWEEN_DEPOSITS);
 			const nextDepositAmount = member.depositAmount + amount;
 
 			Log.Success(`User ${user.Nickname} (Id: ${user.Id}) deposited ${formatMoney(amount, user.Language)} in gang ${this.Name} (Id: ${this.Id})`);
@@ -1716,6 +1737,9 @@ export class Gang {
 		}
 		if (user.Money < this.GetJoinCost()) {
 			return { success: false, reason: "notEnoughMoney" };
+		}
+		if (await this.GetJoinCooldownEnd(user.Id)) {
+			return { success: false, reason: "depositCooldown" };
 		}
 		const joined = await this.AcceptInvite(user);
 		if (joined) {
@@ -1832,6 +1856,9 @@ export class Gang {
 		if (applicant.Money < this.GetJoinCost()) {
 			return { success: false, reason: "applicantNotEnoughMoney" };
 		}
+		if (await this.GetJoinCooldownEnd(applicant.Id)) {
+			return { success: false, reason: "depositCooldown" };
+		}
 
 		const accepted = await GangJoinRequestsRepository.UpdateStatusIfCurrent(
 			requestId,
@@ -1853,6 +1880,9 @@ export class Gang {
 			GangJoinRequestStatus.Accepted,
 			GangJoinRequestStatus.Pending,
 		);
+		if (await this.GetJoinCooldownEnd(applicant.Id)) {
+			return { success: false, reason: "depositCooldown" };
+		}
 		return { success: false, reason: "failedToJoin" };
 	}
 
@@ -1900,6 +1930,10 @@ export const Strings = {
 			private: (gangName: string, gangAcronym: string) => `Failed to accept the invitation of **${gangName}** (${gangAcronym}). Maybe you are already in a gang?`,
 			channel: (name: string) => `**${name}** failed to accept the invitation.`,
 		},
+		joinCooldown: {
+			private: () => "You can only join a gang 12 hours after your last deposit.",
+			channel: (name: string) => `**${name}** cannot join a gang until 12 hours after their last deposit.`,
+		},
 		decline: {
 			private: (gangName: string, gangAcronym: string) => `You declined the invitation of **${gangName}** (${gangAcronym})!`,
 			channel: (name: string) => `**${name}** has declined the invitation!`,
@@ -1932,6 +1966,10 @@ export const Strings = {
 			private: (gangName: string, gangAcronym: string) => `Falha ao aceitar o convite da gangue **${gangName}** (${gangAcronym}). Talvez você já esteja em uma gangue?`,
 			channel: (name: string) => `**${name}** falhou ao aceitar o convite.`,
 		},
+		joinCooldown: {
+			private: () => "Você só pode entrar em uma gangue 12 horas após seu último depósito.",
+			channel: (name: string) => `**${name}** só poderá entrar em uma gangue 12 horas após seu último depósito.`,
+		},
 		decline: {
 			private: (gangName: string, gangAcronym: string) => `Você recusou o convite da gangue **${gangName}** (${gangAcronym})!`,
 			channel: (name: string) => `**${name}** recusou o convite!`,
@@ -1963,6 +2001,10 @@ export const Strings = {
 		notSuccess: {
 			private: (gangName: string, gangAcronym: string) => `No se pudo aceptar la invitación de **${gangName}** (${gangAcronym}). ¿Quizás ya estás en una cuadrilla?`,
 			channel: (name: string) => `**${name}** falló al aceptar la invitación.`,
+		},
+		joinCooldown: {
+			private: () => "Solo puedes unirte a una cuadrilla 12 horas después de tu último depósito.",
+			channel: (name: string) => `**${name}** solo podrá unirse a una cuadrilla 12 horas después de su último depósito.`,
 		},
 		decline: {
 			private: (gangName: string, gangAcronym: string) => `¡Has rechazado la invitación de **${gangName}** (${gangAcronym})!`,
