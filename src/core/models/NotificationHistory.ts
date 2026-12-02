@@ -5,19 +5,52 @@ import { WebPush } from "./WebPush";
 import { isNotificationType, NotificationType } from "#core/types/Notifications";
 
 const retentionMs = 30 * 24 * 60 * 60_000;
+export const GANG_INVITE_DURATION_MS = 3 * 60_000;
 let cleanupTimer: ReturnType<typeof setInterval> | undefined;
 
+export interface PendingGangInvite {
+	id: number;
+	gangId: number;
+	inviterUserId: string;
+	createdAt: Date;
+}
+
+function parseGangInvite(entry: { id: number; sourceEventKey: string | null; createdAt: Date }): PendingGangInvite | null {
+	const match = /^gang-invite:(\d+):([^:]+):(\d+)$/.exec(entry.sourceEventKey ?? "");
+	if (!match) return null;
+
+	const gangId = Number(match[1]);
+	if (!Number.isSafeInteger(gangId) || gangId < 1) return null;
+	return { id: entry.id, gangId, inviterUserId: match[2], createdAt: entry.createdAt };
+}
+
 export class NotificationHistory {
-	static async Record(userId: string, portugueseBody: string, sourceEventKey?: string, type: NotificationType = NotificationType.Other): Promise<void> {
+	static async Record(userId: string, portugueseBody: string, sourceEventKey?: string, type: NotificationType = NotificationType.Other): Promise<boolean> {
 		try {
 			const body = WebPush.ToPlainText(portugueseBody);
 			if (!userId || !body) throw new TypeError("Notification history requires a user and non-empty content.");
 			if (!isNotificationType(type)) throw new TypeError("Invalid notification history type.");
-			await NotificationHistoryRepository.Create(userId, body, new Date(), sourceEventKey, type);
+			return await NotificationHistoryRepository.Create(userId, body, new Date(), sourceEventKey, type);
 		}
 		catch (error) {
 			logger.error({ err: error, userId }, "Failed to save notification history; external delivery will still be attempted.");
+			return false;
 		}
+	}
+
+	static async GetPendingGangInvites(userId: string): Promise<PendingGangInvite[]> {
+		const since = new Date(Date.now() - GANG_INVITE_DURATION_MS);
+		const entries = await NotificationHistoryRepository.FindPendingGangInvites(userId, since);
+		return entries.flatMap(entry => {
+			const invite = parseGangInvite(entry);
+			return invite ? [invite] : [];
+		});
+	}
+
+	static async ResolveGangInvite(userId: string, idOrEventKey: number | string): Promise<PendingGangInvite | null> {
+		const since = new Date(Date.now() - GANG_INVITE_DURATION_MS);
+		const entry = await NotificationHistoryRepository.ResolveGangInvite(userId, idOrEventKey, since, new Date());
+		return entry ? parseGangInvite(entry) : null;
 	}
 
 	static async GetPage(userId: string, limit: number, offset: number, type?: NotificationType): Promise<NotificationHistoryPage> {

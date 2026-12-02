@@ -29,6 +29,7 @@ import { GangBaseId, GangBases, type GangModifier, getGangBases } from "#core/ty
 import { GangColor, type GangColorId, type IGangColor } from "#core/types/GangColors";
 import { InvestmentList } from "#core/types/Investments";
 import { NotificationType } from "#core/types/Notifications";
+import { GANG_INVITE_DURATION_MS, NotificationHistory } from "#core/models/NotificationHistory";
 import { addHours, isFuture } from "date-fns";
 import {
 	ActionRowBuilder,
@@ -1294,7 +1295,7 @@ module.exports = {
 				return warn(s.errorInviteGangGeneric);
 			}
 
-			const COOLDOWN_INVITE = 3 * 60_000;
+			const COOLDOWN_INVITE = GANG_INVITE_DURATION_MS;
 			const sI = GangStrings[user.Language];
 			const sT = GangStrings[target.Language];
 
@@ -1334,6 +1335,7 @@ module.exports = {
 			const row = new ActionRowBuilder<ButtonBuilder>()
 				.addComponents([buttonAccept, buttonDecline]);
 
+			const invitationEventKey = `gang-invite:${gang.Id}:${user.Id}:${now}`;
 			const response = await sendComplexPrivateMessage(target.Id, {
 				components: [
 					defaultComponent({
@@ -1344,7 +1346,7 @@ module.exports = {
 					}),
 				],
 				flags: [MessageFlags.IsComponentsV2],
-			}, `${GangStrings[Language.Portuguese].invitation.description(gang.Name, gang.Acronym, gang.GetJoinCost())}\n${GangStrings[Language.Portuguese].invitation.footer}`, NotificationType.Gang);
+			}, `${GangStrings[Language.Portuguese].invitation.description(gang.Name, gang.Acronym, gang.GetJoinCost())}\n${GangStrings[Language.Portuguese].invitation.footer}`, NotificationType.Gang, invitationEventKey);
 
 			const collector = response?.createMessageComponentCollector({
 				filter: (i: MessageComponentInteraction) => i.user.id === target.Id,
@@ -1367,8 +1369,14 @@ module.exports = {
 					await target.GetInfo();
 
 					collector?.stop();
+					const activeInvite = await NotificationHistory.ResolveGangInvite(target.Id, invitationEventKey);
 
-					if (btn.customId === "accept") {
+					if (!activeInvite) {
+						descriptionPrivate = sT.notSuccess.private(gang.Name, gang.Acronym);
+						descriptionChannel = sI.notSuccess.channel(target.GetNameWithImage());
+						portugueseDescription = portuguese.notSuccess.channel(target.GetNameWithImage());
+					}
+					else if (btn.customId === "accept") {
 						const joinCost = gang.GetJoinCost();
 						if (target.Money < joinCost) {
 							descriptionPrivate = sT.notEnoughMoney.private(gang.Name, gang.Acronym, joinCost);

@@ -234,7 +234,7 @@ describe("Gang Model - Joining", () => {
 		vi.spyOn(GangJoinRequestsRepository, "CreateRequest").mockResolvedValue(
 			GangJoinRequests.build({ id: 12, gangId: 1, userId: applicant.Id, status: GangJoinRequestStatus.Pending }),
 		);
-		const record = vi.spyOn(NotificationHistory, "Record").mockResolvedValue();
+		const record = vi.spyOn(NotificationHistory, "Record").mockResolvedValue(true);
 		const send = vi.spyOn(WebPush, "Send").mockResolvedValue();
 
 		try {

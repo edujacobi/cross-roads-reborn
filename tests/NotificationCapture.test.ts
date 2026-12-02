@@ -67,6 +67,12 @@ describe("private notification capture", () => {
 		expect(message).toEqual({ id: "message" });
 	});
 
+	it("persists a source event key for actionable private invitations", async () => {
+		const key = "gang-invite:2:inviter:12345";
+		await sendComplexPrivateMessage("recipient", { content: "Invite" }, "Convite", NotificationType.Gang, key);
+		expect(record).toHaveBeenCalledExactlyOnceWith("recipient", "Convite", key, NotificationType.Gang);
+	});
+
 	it("captures lottery win and loss results in Casino without changing settlement", async () => {
 		const winner = new User("winner", Language.English);
 		const loser = new User("loser", Language.English);

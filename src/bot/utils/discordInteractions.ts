@@ -66,11 +66,17 @@ export async function sendPrivateMessage(userId: string, message: string, portug
  * @param type - The notification category used by history filters.
  * @returns The sent message or undefined if the user Id is missing or an error occurs.
  */
-export async function sendComplexPrivateMessage(userId: Snowflake | undefined, options: string | MessagePayload | MessageCreateOptions, portugueseBody: string, type: NotificationType = NotificationType.Other) {
+export async function sendComplexPrivateMessage(
+	userId: Snowflake | undefined,
+	options: string | MessagePayload | MessageCreateOptions,
+	portugueseBody: string,
+	type: NotificationType = NotificationType.Other,
+	sourceEventKey?: string,
+) {
 	if (!userId) {
 		return;
 	}
-	await NotificationHistory.Record(userId, portugueseBody, undefined, type);
+	await NotificationHistory.Record(userId, portugueseBody, sourceEventKey, type);
 	const client = getClient();
 
 	try {

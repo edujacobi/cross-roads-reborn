@@ -8,7 +8,7 @@ vi.mock("#core/database/Database", async () => {
 import { sequelize } from "#core/database/Database";
 import { NotificationHistories } from "#core/database/NotificationHistories";
 import { Notifications } from "#core/database/Notifications";
-import { NotificationHistory } from "#core/models/NotificationHistory";
+import { GANG_INVITE_DURATION_MS, NotificationHistory } from "#core/models/NotificationHistory";
 import { NotificationType } from "#core/models/Notification";
 import { NotificationHistoryRepository } from "#core/repositories/NotificationHistoryRepository";
 import { UserRepository } from "#core/repositories/UserRepository";
@@ -50,6 +50,33 @@ describe("Notification history persistence", () => {
 			entries: [{ body: "Resultados da corrida\nO cavalo venceu\nVocê recebeu dinheiro!", createdAt: now, readAt: null }],
 		});
 		expect(await Notifications.count()).toBe(0);
+	});
+
+	it("keeps gang invites pending until an owner resolves them, regardless of read status", async () => {
+		await NotificationHistory.Record("player", "Convite", "gang-invite:2:inviter:12345", NotificationType.Gang);
+		await NotificationHistory.Record("another", "Convite privado", "gang-invite:3:inviter:12346", NotificationType.Gang);
+		const invite = (await NotificationHistory.GetPendingGangInvites("player"))[0];
+
+		expect(invite).toMatchObject({ gangId: 2, inviterUserId: "inviter" });
+		expect(await NotificationHistory.MarkRead("player", invite.id)).toBe(true);
+		expect(await NotificationHistory.GetPendingGangInvites("player")).toHaveLength(1);
+		expect(await NotificationHistory.ResolveGangInvite("another", invite.id)).toBeNull();
+		expect(await NotificationHistory.ResolveGangInvite("player", invite.id)).toMatchObject({
+			id: invite.id,
+			gangId: 2,
+			inviterUserId: "inviter",
+		});
+		expect(await NotificationHistory.ResolveGangInvite("player", invite.id)).toBeNull();
+		expect(await NotificationHistory.GetPendingGangInvites("player")).toHaveLength(0);
+	});
+
+	it("does not return or resolve expired gang invites", async () => {
+		await NotificationHistory.Record("player", "Convite", "gang-invite:2:inviter:12345", NotificationType.Gang);
+		const invite = (await NotificationHistory.GetPendingGangInvites("player"))[0];
+
+		vi.setSystemTime(now.getTime() + GANG_INVITE_DURATION_MS);
+		expect(await NotificationHistory.GetPendingGangInvites("player")).toHaveLength(0);
+		expect(await NotificationHistory.ResolveGangInvite("player", invite.id)).toBeNull();
 	});
 
 	it("paginates deterministically and scopes idempotent read updates to the owner", async () => {
@@ -155,7 +182,7 @@ describe("Notification history persistence", () => {
 		const error = new Error("Database unavailable");
 		vi.spyOn(NotificationHistoryRepository, "Create").mockRejectedValueOnce(error);
 		const log = vi.spyOn(logger, "error").mockImplementation(() => undefined);
-		await expect(NotificationHistory.Record("player", "Mensagem")).resolves.toBeUndefined();
+		await expect(NotificationHistory.Record("player", "Mensagem")).resolves.toBe(false);
 		expect(log).toHaveBeenCalledWith(
 			expect.objectContaining({ err: error, userId: "player" }),
 			expect.stringContaining("external delivery will still be attempted"),

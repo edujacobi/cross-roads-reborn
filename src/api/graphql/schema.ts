@@ -854,6 +854,14 @@ export const typeDefs = /* GraphQL */ `
         message: String!
     }
 
+    type GangInvite {
+        notificationId: ID!
+        gangId: ID!
+        gangName: String!
+        gangAcronym: String!
+        joinCost: Float!
+    }
+
     type MultiplayerSessionPlayer {
         userId: ID!
         nickname: String!
@@ -938,6 +946,7 @@ export const typeDefs = /* GraphQL */ `
     type Query {
         myNotifications(limit: Int = 25, offset: Int = 0, type: Int): NotificationHistoryPage!
         notificationUnreadCount: Int!
+        myGangInvites: [GangInvite!]!
         me: AuthUser
         badgeCatalog: BadgeCatalog!
         currentSeasonInfo: CurrentSeasonInfo!
@@ -1140,6 +1149,7 @@ export const typeDefs = /* GraphQL */ `
         leaveGang(gangId: ID!): GangMutationResult!
         transferGang(gangId: ID!, targetUserId: ID!): GangMutationResult!
         inviteGangMember(gangId: ID!, targetUserId: ID!): GangMutationResult!
+        respondToGangInvite(notificationId: ID!, accept: Boolean!): GangMutationResult!
         joinOpenGang(gangId: ID!): GangMutationResult!
         applyToGang(gangId: ID!, message: String): GangMutationResult!
         cancelGangJoinRequest(requestId: ID): GangMutationResult!

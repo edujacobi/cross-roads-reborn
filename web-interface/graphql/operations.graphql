@@ -1958,6 +1958,23 @@ mutation ResolveGangJoinRequest($gangId: ID!, $requestId: ID!, $accept: Boolean!
 	}
 }
 
+query MyGangInvites {
+	myGangInvites {
+		notificationId
+		gangId
+		gangName
+		gangAcronym
+		joinCost
+	}
+}
+
+mutation RespondToGangInvite($notificationId: ID!, $accept: Boolean!) {
+	respondToGangInvite(notificationId: $notificationId, accept: $accept) {
+		success
+		message
+	}
+}
+
 query GetNotificationUnreadCount {
 	notificationUnreadCount
 }

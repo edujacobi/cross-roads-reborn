@@ -5,6 +5,8 @@ import { setClient } from "#bot/client";
 import { typeDefs } from "#api/graphql/schema";
 import { resolvers } from "#api/graphql/resolvers";
 import { Gang } from "#core/models/Gang";
+import { NotificationHistory } from "#core/models/NotificationHistory";
+import { User } from "#core/models/User";
 import { GangRepository } from "#core/repositories/GangRepository";
 import { GangMemberRepository } from "#core/repositories/GangMemberRepository";
 import { GangRoleRepository } from "#core/repositories/GangRoleRepository";
@@ -44,6 +46,67 @@ describe("GraphQL schema", () => {
 			expect(resolve).toBeDefined();
 			await expect(resolve!(null, {}, { user: null }, undefined!))
 				.rejects.toThrow("Autenticação necessária para realizar esta ação.");
+		}
+	});
+
+	it("lists and resolves only authenticated users' gang invitations", async () => {
+		const invite = {
+			id: 14,
+			gangId: 2,
+			inviterUserId: "inviter",
+			createdAt: new Date("2026-12-02T10:00:00.000Z"),
+		};
+		const player = { userId: "player", username: "Player", avatar: null, role: "PLAYER" as const, situationId: 0 };
+		const gang = new Gang();
+		gang.Id = 2;
+		gang.Name = "Riverside";
+		gang.Acronym = "RIV";
+		const targetUser = new User("player");
+		targetUser.Money = 100;
+		const getPendingInvites = vi.spyOn(NotificationHistory, "GetPendingGangInvites").mockResolvedValue([invite]);
+		const getBasicGang = vi.spyOn(Gang, "GetBasicById").mockResolvedValue(gang);
+		const resolveInvite = vi.spyOn(NotificationHistory, "ResolveGangInvite").mockResolvedValue(invite);
+		const getGang = vi.spyOn(Gang, "GetById").mockResolvedValue(gang);
+		const getUser = vi.spyOn(User.prototype, "GetInfo").mockResolvedValue(targetUser);
+		const canInvite = vi.spyOn(gang, "CanInvite").mockReturnValue(true);
+		const joinCost = vi.spyOn(gang, "GetJoinCost").mockReturnValue(75);
+		const acceptInvite = vi.spyOn(gang, "AcceptInvite").mockResolvedValue(true);
+
+		try {
+			await expect(resolvers.Query.myGangInvites(null, {}, { user: player })).resolves.toEqual([
+				{
+					notificationId: "14",
+					gangId: "2",
+					gangName: "Riverside",
+					gangAcronym: "RIV",
+					joinCost: 75,
+				},
+			]);
+			expect(getPendingInvites).toHaveBeenCalledWith("player");
+			expect(getBasicGang).toHaveBeenCalledWith(2);
+			expect(joinCost).toHaveBeenCalled();
+			await expect(resolvers.Query.myGangInvites(null, {}, { user: null }))
+				.rejects.toThrow("Autenticação necessária");
+
+			await expect(resolvers.Mutation.respondToGangInvite(
+				null,
+				{ notificationId: "14", accept: false },
+				{ user: player },
+			)).resolves.toMatchObject({ success: true });
+			expect(resolveInvite).toHaveBeenCalledWith("player", 14);
+
+			await expect(resolvers.Mutation.respondToGangInvite(
+				null,
+				{ notificationId: "14", accept: true },
+				{ user: player },
+			)).resolves.toMatchObject({ success: true, message: "Você entrou na gangue **Riverside**." });
+			expect(getGang).toHaveBeenCalledWith(2);
+			expect(getUser).toHaveBeenCalledOnce();
+			expect(canInvite).toHaveBeenCalledWith("inviter");
+			expect(acceptInvite).toHaveBeenCalledWith(targetUser);
+		}
+		finally {
+			vi.restoreAllMocks();
 		}
 	});
 

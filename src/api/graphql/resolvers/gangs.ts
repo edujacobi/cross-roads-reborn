@@ -7,7 +7,7 @@ import { UserRepository } from "#core/repositories/UserRepository";
 import { AvatarDecorationList } from "#core/types/AvatarDecorations";
 import { BackgroundDecorationList } from "#core/types/BackgroundDecorations";
 import { Language } from "#core/models/Language";
-import { NotificationHistory } from "#core/models/NotificationHistory";
+import { GANG_INVITE_DURATION_MS, NotificationHistory } from "#core/models/NotificationHistory";
 import { NotificationType } from "#core/types/Notifications";
 import { Gang, GangImportFailureReason, GangPermission } from "#core/models/Gang";
 import { User } from "#core/models/User";
@@ -52,6 +52,22 @@ export const gangResolvers: {
 	Mutation: Record<string, ResolverFn>;
 } = {
 	Query: {
+		myGangInvites: async (_: unknown, __: unknown, context: GraphQLContext) => {
+			const { userId } = assertAuthenticated(context);
+			const invites = await NotificationHistory.GetPendingGangInvites(userId);
+			const pendingInvites = await Promise.all(invites.map(async invite => {
+				const gang = await Gang.GetBasicById(invite.gangId);
+				if (!gang) return null;
+				return {
+					notificationId: String(invite.id),
+					gangId: String(gang.Id),
+					gangName: gang.Name,
+					gangAcronym: gang.Acronym,
+					joinCost: gang.GetJoinCost(),
+				};
+			}));
+			return pendingInvites.filter(invite => invite !== null);
+		},
 		topGangs: async (
 			_: unknown,
 			args: { limit?: number; offset?: number },
@@ -908,7 +924,7 @@ export const gangResolvers: {
 				client.invites.set(gang.Id, inviteCooldown);
 			}
 			const lastInviteTime = inviteCooldown.get(targetUser.Id) ?? 0;
-			if (Date.now() - lastInviteTime < 3 * 60_000) {
+			if (Date.now() - lastInviteTime < GANG_INVITE_DURATION_MS) {
 				return { success: false, message: "Aguarde antes de enviar outro convite para este usuário." };
 			}
 
@@ -948,8 +964,14 @@ export const gangResolvers: {
 				new ButtonBuilder().setCustomId("decline").setLabel(strings.decline).setStyle(ButtonStyle.Secondary),
 			);
 			inviteCooldown.set(targetUser.Id, Date.now());
+			const invitationEventKey = `gang-invite:${gang.Id}:${authUser.userId}:${Date.now()}`;
 			let invitation: Message;
-			await NotificationHistory.Record(targetUser.Id, localizedStrings[Language.Portuguese].invitation, undefined, NotificationType.Gang);
+			const invitationRecorded = await NotificationHistory.Record(
+				targetUser.Id,
+				localizedStrings[Language.Portuguese].invitation,
+				invitationEventKey,
+				NotificationType.Gang,
+			);
 			try {
 				const discordUser = await client.users.fetch(targetUser.Id);
 				invitation = await discordUser.send({ content: strings.invitation, components: [row] });
@@ -964,13 +986,19 @@ export const gangResolvers: {
 				componentType: ComponentType.Button,
 				filter: interaction => interaction.user.id === targetUser.Id,
 				max: 1,
-				time: 3 * 60_000,
+				time: GANG_INVITE_DURATION_MS,
 			});
 			collector.on("collect", async interaction => {
 				let message = strings.declined;
 				try {
 					await interaction.deferUpdate();
-					if (interaction.customId === "accept") {
+					const activeInvite = invitationRecorded
+						? await NotificationHistory.ResolveGangInvite(targetUser.Id, invitationEventKey)
+						: null;
+					if (invitationRecorded && !activeInvite) {
+						message = strings.failed;
+					}
+					else if (interaction.customId === "accept") {
 						const [currentGang] = await Promise.all([
 							Gang.GetById(gang.Id),
 							targetUser.GetInfo(),
@@ -1011,6 +1039,39 @@ export const gangResolvers: {
 			});
 
 			return { success: true, message: "Convite enviado por mensagem privada." };
+		},
+		respondToGangInvite: async (
+			_: unknown,
+			args: { notificationId: string; accept: boolean },
+			context: GraphQLContext,
+		) => {
+			const { userId } = assertAuthenticated(context);
+			if (!/^[1-9]\d*$/.test(args.notificationId) || !Number.isSafeInteger(Number(args.notificationId))) {
+				return { success: false, message: "Identificador de convite inválido." };
+			}
+
+			const invite = await NotificationHistory.ResolveGangInvite(userId, Number(args.notificationId));
+			if (!invite) {
+				return { success: false, message: "Este convite expirou ou já foi respondido." };
+			}
+			if (!args.accept) {
+				return { success: true, message: "Convite recusado." };
+			}
+
+			const [gang, targetUser] = await Promise.all([
+				Gang.GetById(invite.gangId),
+				new User(userId).GetInfo(),
+			]);
+			if (
+				!gang
+				|| !targetUser
+				|| !gang.CanInvite(invite.inviterUserId)
+				|| targetUser.Money < gang.GetJoinCost()
+				|| !await gang.AcceptInvite(targetUser)
+			) {
+				return { success: false, message: "Não foi possível aceitar este convite. Verifique se você já está em uma gangue e se tem dinheiro suficiente." };
+			}
+			return { success: true, message: `Você entrou na gangue **${gang.Name}**.` };
 		},
 		joinOpenGang: async (_: unknown, args: { gangId: string }, context: GraphQLContext) => {
 			const authUser = assertAuthenticated(context);

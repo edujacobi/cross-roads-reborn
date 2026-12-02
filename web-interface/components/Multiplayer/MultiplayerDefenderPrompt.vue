@@ -4,6 +4,7 @@
 >
 import { useQuery } from "@vue/apollo-composable";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import GangInvitePrompt from "~/components/GangInvitePrompt.vue";
 import AttackIcon from "~/components/icons/AttackIcon.vue";
 import BeatUpIcon from "~/components/icons/BeatUpIcon.vue";
 import DefenseIcon from "~/components/icons/DefenseIcon.vue";
@@ -55,6 +56,7 @@ const previewKind = ref<(typeof previewKinds)[number] | null>(null);
 const previewAttackerAction = ref(false);
 const previewMenu = ref<HTMLDetailsElement | null>(null);
 const onboardingPreview = ref(false);
+const gangInvitePreview = ref(false);
 const previewResultPerspective = ref<"defender" | "attacker">("defender");
 const previewResults = {
 	beatUpSuccess: {
@@ -357,6 +359,11 @@ function showOnboardingPreview() {
 	onboardingPreview.value = true;
 }
 
+function showGangInvitePreview() {
+	closePreviewMenu();
+	gangInvitePreview.value = true;
+}
+
 function showDefenderPreview(kind: (typeof previewKinds)[number]) {
 	closePreviewMenu();
 	previewResultKind.value = null;
@@ -443,6 +450,15 @@ watch(
 					@click="showOnboardingPreview"
 				>
 					Boas-vindas
+				</BaseButton>
+			</section>
+			<section class="multiplayer-preview-menu__group">
+				<h2>Gangue</h2>
+				<BaseButton
+					variant="secondary"
+					@click="showGangInvitePreview"
+				>
+					Convite recebido
 				</BaseButton>
 			</section>
 			<section class="multiplayer-preview-menu__group">
@@ -545,6 +561,11 @@ watch(
 		</div>
 	</details>
 
+	<GangInvitePrompt
+		v-if="isDevelopment && gangInvitePreview"
+		preview
+		@close="gangInvitePreview = false"
+	/>
 	<PlayerOnboarding
 		v-if="isDevelopment && onboardingPreview"
 		preview
