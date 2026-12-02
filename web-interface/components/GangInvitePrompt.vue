@@ -72,7 +72,7 @@ async function loadInvites() {
 async function respondToInvite(accept: boolean) {
 	const currentInvite = invite.value;
 	const owner = identity.value;
-	if (!currentInvite || responding || (!props.preview && !owner)) return;
+	if (!currentInvite || responding.value || (!props.preview && !owner)) return;
 
 	if (props.preview) {
 		invite.value = null;

@@ -16,6 +16,7 @@ import {
 	X,
 } from "@lucide/vue";
 import { useQuery } from "@vue/apollo-composable";
+import type { Component } from "vue";
 import BeatUpIcon from "~/components/icons/BeatUpIcon.vue";
 import CasinoIcon from "~/components/icons/CasinoIcon.vue";
 import GangIcon from "~/components/icons/GangIcon.vue";
@@ -38,6 +39,22 @@ import { imagePaths } from "~/constants/imagePaths";
 import { localStorageKeys } from "~/constants/localStorageKeys";
 import { GetBlackMarketOpenDocument, GetUserGangDocument } from "~/graphql/generated";
 import { SituationId } from "../../src/core/types/Ids";
+
+type NavigationItem = {
+	label: string;
+	to: string | { name: string };
+	icon: Component;
+	activeRouteNames: string[];
+	size?: number;
+	notificationBadge?: boolean;
+	hasNewBadge?: boolean;
+	blackMarketBadge?: boolean;
+};
+
+type NavigationGroup = {
+	title: string;
+	links: NavigationItem[];
+};
 
 const auth = useAuth();
 const route = useRoute();
@@ -67,7 +84,7 @@ onMounted(() => {
 	isCollapsed.value = sidebarStorage.get() === "true";
 });
 
-const navigationGroups = computed(() => [
+const navigationGroups = computed<NavigationGroup[]>(() => [
 	{
 		title: "",
 		links: [
@@ -369,15 +386,24 @@ const user = computed(() => {
 					v-for="item in group.links"
 					:key="item.label"
 					:to="item.to"
-					:class="[
-
-
-						'sidebar__nav-item',
-
-
-						{ 'sidebar__nav-item--active': item.activeRouteNames.some((name) => name === route.name) },
-
-
+					:class="[
+
+
+
+
+
+						'sidebar__nav-item',
+
+
+
+
+
+						{ 'sidebar__nav-item--active': item.activeRouteNames.some((name) => name === route.name) },
+
+
+
+
+
 					]"
 					:aria-label="item.notificationBadge && unreadCount ? `${item.label}, ${unreadCount} não lidas` : item.label"
 					:data-popover-text="isCollapsed ? item.label : undefined"

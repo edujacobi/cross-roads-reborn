@@ -2,8 +2,8 @@
 	setup
 	lang="ts"
 >
-import { useMutation, useQuery } from "@vue/apollo-composable";
 import { ArrowDown, ArrowUp, ArrowUpDown, Search } from "@lucide/vue";
+import { useMutation, useQuery } from "@vue/apollo-composable";
 import { computed, onMounted, ref, watch } from "vue";
 import { ClassId } from "~/../src/core/types/Ids";
 import AttackIcon from "~/components/icons/AttackIcon.vue";
@@ -14,10 +14,10 @@ import BaseCard from "~/components/ui/BaseCard.vue";
 import BaseEmptyState from "~/components/ui/BaseEmptyState.vue";
 import BaseInput from "~/components/ui/BaseInput.vue";
 import BaseModal from "~/components/ui/BaseModal.vue";
-import ModalProgress from "~/components/ui/ModalProgress.vue";
 import BaseTable from "~/components/ui/BaseTable.vue";
 import BaseTableFooter from "~/components/ui/BaseTableFooter.vue";
 import BaseTableSkeleton from "~/components/ui/BaseTableSkeleton.vue";
+import ModalProgress from "~/components/ui/ModalProgress.vue";
 import PageTitle from "~/components/ui/PageTitle.vue";
 import { useFallbackUserImage } from "~/composables/useFallbackImage";
 import { useMoneyFormat } from "~/composables/useMoneyFormat";

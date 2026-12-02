@@ -2,8 +2,8 @@
 	setup
 	lang="ts"
 >
-import { useMutation, useQuery } from "@vue/apollo-composable";
 import { ChevronDown, CreditCard, Minus, Plus, X } from "@lucide/vue";
+import { useMutation, useQuery } from "@vue/apollo-composable";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import ShopIcon from "~/components/icons/ShopIcon.vue";
 import ShopItemCard from "~/components/ShopItemCard.vue";
@@ -138,9 +138,7 @@ function restoreCart() {
 	try {
 		const storedItems: unknown = JSON.parse(storedCart);
 		if (!Array.isArray(storedItems)) throw new TypeError("Saved cart must be an array.");
-		cartItems.value = new Map(
-			storedItems.filter(isCartItem).map((item): [number, CartItem] => [item.itemId, item]),
-		);
+		cartItems.value = new Map(storedItems.filter(isCartItem).map((item): [number, CartItem] => [item.itemId, item]));
 	} catch {
 		showToast({ text: "Não foi possível carregar o carrinho salvo.", variant: "error" });
 	}
@@ -347,11 +345,7 @@ function handleKeyDown(e: KeyboardEvent) {
 	}
 }
 
-watch(
-	cartItems,
-	(items) => cartStorage.set(JSON.stringify(Array.from(items.values()))),
-	{ deep: true },
-);
+watch(cartItems, (items) => cartStorage.set(JSON.stringify(Array.from(items.values()))), { deep: true });
 
 onMounted(() => {
 	restoreCart();

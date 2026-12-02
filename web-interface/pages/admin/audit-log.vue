@@ -2,8 +2,8 @@
 	setup
 	lang="ts"
 >
-import { useQuery } from "@vue/apollo-composable";
 import { ScrollText } from "@lucide/vue";
+import { useQuery } from "@vue/apollo-composable";
 import BaseCard from "~/components/ui/BaseCard.vue";
 import BaseEmptyState from "~/components/ui/BaseEmptyState.vue";
 import BaseErrorState from "~/components/ui/BaseErrorState.vue";

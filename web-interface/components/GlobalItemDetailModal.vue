@@ -2,8 +2,8 @@
 	setup
 	lang="ts"
 >
-import { useApolloClient, useMutation, useQuery } from "@vue/apollo-composable";
 import { Moon, Sun } from "@lucide/vue";
+import { useApolloClient, useMutation, useQuery } from "@vue/apollo-composable";
 import { computed, ref, watch } from "vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
 import BaseModal from "~/components/ui/BaseModal.vue";
@@ -13,8 +13,8 @@ import { useMoneyFormat } from "~/composables/useMoneyFormat";
 import { useToast } from "~/composables/useToast";
 import { imagePaths } from "~/constants/imagePaths";
 import { GetItemDocument, GetMySkinBundleIdsDocument, SetOwnItemSkinDocument } from "~/graphql/generated";
-import { ItemType } from "../../src/core/types/ItemType";
 import { getErrorMessage } from "~/utils/getErrorMessage";
+import { ItemType } from "../../src/core/types/ItemType";
 
 const route = useRoute();
 const auth = useAuth();

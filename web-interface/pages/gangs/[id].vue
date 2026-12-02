@@ -366,14 +366,13 @@ const importProgress = computed(() => {
 	return Math.min(100, Math.max(0, ((importProgressTime.value - startedAtMs) / durationMs) * 100));
 });
 
-const importCooldownActive = computed(
-	() =>
-		!!gang.value?.importCooldownEndsAt &&
-		new Date(gang.value.importCooldownEndsAt).getTime() > importProgressTime.value,
-);
+const importCooldownActive = computed(() => {
+	const cooldownEndsAt = gang.value?.importCooldownEndsAt;
+	return !!cooldownEndsAt && new Date(cooldownEndsAt).getTime() > importProgressTime.value;
+});
 watch(importCooldownActive, (active, wasActive) => {
 	if (wasActive && !active) {
-		void refetch().catch((caughtError: unknown) => {
+		void refetch()?.catch((caughtError: unknown) => {
 			showToast({
 				text: caughtError instanceof Error ? caughtError.message : "Erro ao atualizar a importação.",
 				variant: "error",

@@ -2,8 +2,8 @@
 	setup
 	lang="ts"
 >
-import GlobalItemDetailModal from "~/components/GlobalItemDetailModal.vue";
 import GangInvitePrompt from "~/components/GangInvitePrompt.vue";
+import GlobalItemDetailModal from "~/components/GlobalItemDetailModal.vue";
 import PlayerOnboarding from "~/components/PlayerOnboarding.vue";
 import Sidebar from "~/components/Sidebar.vue";
 </script>

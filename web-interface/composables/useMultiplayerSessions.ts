@@ -151,7 +151,7 @@ export function useMultiplayerSessions() {
 
 	async function refetchSessions() {
 		const refreshed = await refetch();
-		updateSessions(refreshed.data?.multiplayerSessions ?? []);
+		updateSessions(refreshed?.data?.multiplayerSessions ?? []);
 		return refreshed;
 	}
 

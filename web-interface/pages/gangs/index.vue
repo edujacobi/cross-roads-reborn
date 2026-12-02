@@ -2,8 +2,8 @@
 	setup
 	lang="ts"
 >
-import { useMutation, useQuery } from "@vue/apollo-composable";
 import { Check, History, Search, Send } from "@lucide/vue";
+import { useMutation, useQuery } from "@vue/apollo-composable";
 import { computed, ref, watch } from "vue";
 import BaseBadge from "~/components/ui/BaseBadge.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
@@ -19,7 +19,6 @@ import { useDateFormat } from "~/composables/useDateFormat";
 import { usePagination } from "~/composables/usePagination";
 import { type SortColumn, useSorting } from "~/composables/useSorting";
 import { imagePaths } from "~/constants/imagePaths";
-import { gangNamePattern } from "~/utils/inputValidation";
 import {
 	ApplyToGangDocument,
 	CancelGangJoinRequestDocument,
@@ -32,6 +31,7 @@ import {
 	MyActiveGangJoinRequestDocument,
 	MyGangJoinRequestsHistoryDocument,
 } from "~/graphql/generated";
+import { gangNamePattern } from "~/utils/inputValidation";
 
 definePageMeta({
 	middleware: "auth",

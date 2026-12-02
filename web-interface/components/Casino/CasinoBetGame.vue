@@ -222,7 +222,7 @@ function sideName(value: string) {
 							<BaseInput
 								v-model.number="amount"
 								type="number"
-								min="500"
+								:min="500"
 								:max="money"
 								step="1"
 								required

@@ -2,8 +2,8 @@
 	setup
 	lang="ts"
 >
-import { useMutation, useQuery } from "@vue/apollo-composable";
 import { ArrowLeft, Beer, Clock3 } from "@lucide/vue";
+import { useMutation, useQuery } from "@vue/apollo-composable";
 import { computed, nextTick, ref } from "vue";
 import HospitalIcon from "~/components/icons/HospitalIcon.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";

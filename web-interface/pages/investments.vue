@@ -2,8 +2,8 @@
 	setup
 	lang="ts"
 >
-import { useMutation, useQuery } from "@vue/apollo-composable";
 import { Bell, BellOff, ChevronDown, X } from "@lucide/vue";
+import { useMutation, useQuery } from "@vue/apollo-composable";
 import { computed, ref } from "vue";
 import InvestmentIcon from "~/components/icons/InvestmentIcon.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";

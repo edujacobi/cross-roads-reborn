@@ -2,8 +2,8 @@
 	setup
 	lang="ts"
 >
-import { useApolloClient, useMutation, useQuery } from "@vue/apollo-composable";
 import { ArrowLeft } from "@lucide/vue";
+import { useApolloClient, useMutation, useQuery } from "@vue/apollo-composable";
 import { computed, ref, watch } from "vue";
 import UserActivityStatsCard from "~/components/UserDetail/UserActivityStatsCard.vue";
 import UserAdminActions from "~/components/UserDetail/UserAdminActions.vue";

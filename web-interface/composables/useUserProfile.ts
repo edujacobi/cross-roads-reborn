@@ -1,5 +1,5 @@
 import { useQuery } from "@vue/apollo-composable";
-import { computed, toValue, type MaybeRefOrGetter } from "vue";
+import { computed, type MaybeRefOrGetter, toValue } from "vue";
 import { GetUserProfileDocument } from "~/graphql/generated";
 
 export function useUserProfile(userId: MaybeRefOrGetter<string>) {
