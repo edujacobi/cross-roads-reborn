@@ -1276,6 +1276,9 @@ export class Gang {
 			if (role?.gangId !== this.Id) {
 				return false;
 			}
+			if (Gang.MEMBER_ROLE_NAMES.some(memberRoleName => memberRoleName.toLowerCase() === role.name.toLowerCase())) {
+				return false;
+			}
 			if (this.Members.some(member => member.UserId === this.LeaderId && member.RoleId === roleId)) {
 				return false;
 			}

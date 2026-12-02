@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { Gang, GangImportFailureReason, GangPermission } from "#core/models/Gang";
 import { GangMemberRepository } from "#core/repositories/GangMemberRepository";
+import { GangRoleRepository } from "#core/repositories/GangRoleRepository";
 import { GangDepositCooldownRepository } from "#core/repositories/GangDepositCooldownRepository";
 import { GangJoinRequestsRepository } from "#core/repositories/GangJoinRequestsRepository";
 import { GangRepository } from "#core/repositories/GangRepository";
@@ -680,6 +681,27 @@ describe("Gang Model - Role Changes", () => {
 		}
 		finally {
 			updateRole.mockRestore();
+		}
+	});
+
+	it("does not allow editing the default member role", async () => {
+		const gang = new Gang();
+		gang.Id = 1;
+		gang.LeaderId = "leader";
+		const updateRole = vi.fn();
+		const findRole = vi.spyOn(GangRoleRepository, "FindById").mockResolvedValue({
+			id: 3,
+			gangId: 1,
+			name: "Membro",
+			update: updateRole,
+		} as never);
+
+		try {
+			await expect(gang.EditRole("leader", 3, [], "Membro")).resolves.toBe(false);
+			expect(updateRole).not.toHaveBeenCalled();
+		}
+		finally {
+			findRole.mockRestore();
 		}
 	});
 });
