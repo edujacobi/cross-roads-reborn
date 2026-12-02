@@ -246,7 +246,7 @@ function getHeistStartMessage(
 
 export type MultiplayerStartResult<TInitData = never> =
 	| { success: true; session: MultiplayerSessionView; initData?: TInitData }
-	| { success: false; message: string };
+	| { success: false; message: string; cooldownEndsAt?: Date };
 
 export class MultiplayerSession {
 	private static readonly sessions = new Map<string, RuntimeSession>();
@@ -623,8 +623,10 @@ export class MultiplayerSession {
 			if (this.HasActiveGangSession(gang.Id)) {
 				return { success: false, message: s.gangActionActive };
 			}
-			if (gang.LastInvestmentRobbery && Date.now() < addHours(gang.LastInvestmentRobbery, 6).getTime()) {
-				return { success: false, message: s.gangCooldown };
+			const cooldownEndsAt = gang.LastInvestmentRobbery && addHours(gang.LastInvestmentRobbery, 6);
+			if (cooldownEndsAt && Date.now() < cooldownEndsAt.getTime()) {
+				const remaining = formatDistanceToNow(cooldownEndsAt, { locale: getLocaleFromLanguage(language) });
+				return { success: false, message: s.gangCooldown(remaining), cooldownEndsAt };
 			}
 
 			const model = new InvestmentRobbery(gang, initializer, target);
@@ -1566,7 +1568,7 @@ export const Strings = {
 		notInGang: "You are not in a gang.",
 		gangBusy: "A player or the gang is already starting another action.",
 		gangActionActive: "Your gang already has a group action in progress.",
-		gangCooldown: "Your gang is still on cooldown.",
+		gangCooldown: (time: string) => `Your gang can rob again in ${time}.`,
 		cannotStartInvestmentRobbery: "The investment robbery could not be started.",
 		getawayCarsHaveNoLobby: "Buying the getaway cars does not open a room.",
 		cannotStartHeist: "You cannot start the heist right now.",
@@ -1607,7 +1609,7 @@ export const Strings = {
 		notInGang: "Você não está em uma gangue.",
 		gangBusy: "Um dos jogadores ou a gangue já está iniciando outra ação.",
 		gangActionActive: "Sua gangue já tem uma ação de grupo em andamento.",
-		gangCooldown: "Sua gangue ainda está no tempo de recarga.",
+		gangCooldown: (time: string) => `Sua gangue poderá roubar novamente em ${time}.`,
 		cannotStartInvestmentRobbery: "Não foi possível iniciar o roubo do investimento.",
 		getawayCarsHaveNoLobby: "A compra dos carros de fuga não abre uma sala.",
 		cannotStartHeist: "Você não pode iniciar o golpe no momento.",
@@ -1648,7 +1650,7 @@ export const Strings = {
 		notInGang: "No estás en una pandilla.",
 		gangBusy: "Un jugador o la pandilla ya está iniciando otra acción.",
 		gangActionActive: "Tu pandilla ya tiene una acción de grupo en curso.",
-		gangCooldown: "Tu pandilla todavía está en tiempo de espera.",
+		gangCooldown: (time: string) => `Tu pandilla podrá robar de nuevo en ${time}.`,
 		cannotStartInvestmentRobbery: "No fue posible iniciar el robo de la inversión.",
 		getawayCarsHaveNoLobby: "La compra de los autos de escape no abre una sala.",
 		cannotStartHeist: "No puedes iniciar el golpe en este momento.",

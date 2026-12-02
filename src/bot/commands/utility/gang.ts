@@ -3049,7 +3049,7 @@ async function runInvestmentRobberySession(
 			await replyWithContainer(interaction, defaultComponent({
 				user,
 				color: CrColors.Robbery,
-				description: result.message,
+				description: result.cooldownEndsAt ? s.robberyCooldown(result.cooldownEndsAt) : result.message,
 			}));
 			return;
 		}

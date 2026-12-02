@@ -831,6 +831,31 @@ describe("Multiplayer sessions", () => {
 	});
 
 	it.each([
+		["discord", Language.English, "Your gang can rob again in about 3 hours."],
+		["discord", Language.Portuguese, "Sua gangue poderá roubar novamente em cerca de 3 horas."],
+		["discord", Language.Spanish, "Tu pandilla podrá robar de nuevo en alrededor de 3 horas."],
+		["web", Language.English, "Sua gangue poderá roubar novamente em cerca de 3 horas."],
+	] as const)("reports the investment robbery cooldown for %s in language %s", async (source, language, message) => {
+		const leader = makeUser("leader");
+		leader.Language = language;
+		const cooldownEndsAt = new Date(Date.now() + 3 * 60 * 60 * 1_000);
+		mockGetGangByUserId.mockResolvedValue({
+			Id: 1,
+			Name: "Gang",
+			LastInvestmentRobbery: new Date(Date.now() - 3 * 60 * 60 * 1_000),
+			GetMaxMembers: () => 5,
+		});
+
+		expect(await MultiplayerSession.StartInvestmentRobbery(leader, makeUser("target"), source)).toEqual({
+			success: false, message, cooldownEndsAt,
+		});
+		expect(mockInvestmentValidation).not.toHaveBeenCalled();
+
+		await vi.advanceTimersByTimeAsync(3 * 60 * 60 * 1_000);
+		expect((await MultiplayerSession.StartInvestmentRobbery(leader, makeUser("target"), source)).success).toBe(true);
+	});
+
+	it.each([
 		[InvestmentRobberyReason.LeaderNotIdling, "Você precisa estar vadiando para iniciar um roubo."],
 		[InvestmentRobberyReason.TargetSameGang, "O alvo está na sua gangue."],
 	])("returns a specific investment robbery validation message", async (reason, message) => {

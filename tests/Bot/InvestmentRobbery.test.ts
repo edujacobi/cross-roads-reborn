@@ -16,6 +16,33 @@ const { outputText } = ts.transpileModule(`${functionSource}\nmodule.exports = r
 });
 
 describe("investment robbery collector", () => {
+	it("displays the cooldown expiry returned by the session", async () => {
+		const cooldownEndsAt = new Date("2026-01-01T06:00:00Z");
+		const robberyCooldown = vi.fn(() => "Rob again at the cooldown expiry");
+		const replyWithContainer = vi.fn();
+		const sandbox = {
+			module: { exports: {} },
+			Strings: { [Language.English]: { robberyCooldown } },
+			Gang: { GetByUserId: async () => ({ Id: 1 }) },
+			MultiplayerSession: {
+				GetVisibleSessions: () => [],
+				StartInvestmentRobbery: async () => ({ success: false, message: "Generic", cooldownEndsAt }),
+			},
+			CrColors,
+			defaultComponent: (options: unknown) => options,
+			replyWithContainer,
+		};
+		runInNewContext(outputText, sandbox);
+		const run = sandbox.module.exports as (interaction: object, user: object, target: object) => Promise<void>;
+
+		await run({}, { Id: "leader", Language: Language.English }, {});
+
+		expect(robberyCooldown).toHaveBeenCalledWith(cooldownEndsAt);
+		expect(replyWithContainer).toHaveBeenCalledWith({}, expect.objectContaining({
+			description: "Rob again at the cooldown expiry",
+		}));
+	});
+
 	it("disables the latest participant list without overwriting subsequent session updates", async () => {
 		const user = { Id: "leader", Language: Language.English, GetNameWithImage: () => "Leader" };
 		const target = { Id: "target", Investment: { Id: null }, GetNameWithImage: () => "Target" };
