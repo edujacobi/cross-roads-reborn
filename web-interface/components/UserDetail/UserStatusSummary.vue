@@ -196,7 +196,7 @@ const { shortTime } = useDateFormat();
 							height="18"
 							alt=""
 						/>
-						Aguardando cooldown até
+						Cooldown até
 						<time :datetime="user.scavengeTime">
 							{{ shortTime(user.scavengeTime) }}
 						</time>
@@ -291,7 +291,7 @@ const { shortTime } = useDateFormat();
 							height="18"
 							alt=""
 						/>
-						Aguardando cooldown até
+						Cooldown até
 						<time :datetime="user.beatUpTime">
 							{{ shortTime(user.beatUpTime) }}
 						</time>
