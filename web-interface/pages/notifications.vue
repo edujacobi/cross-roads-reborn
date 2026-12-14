@@ -231,6 +231,7 @@ async function markRead(id?: string) {
 			title="Histórico de notificações"
 			subtitle="Clique na notificação para marcar como lida"
 			no-padding-x
+			no-padding-y
 		>
 			<template #actions>
 				<BaseSelector
@@ -250,7 +251,7 @@ async function markRead(id?: string) {
 				aria-label="Carregando notificações"
 			>
 				<BaseSkeleton
-					v-for="i in 3"
+					v-for="i in 8"
 					:key="i"
 					width="100%"
 					height="3rem"
@@ -365,9 +366,7 @@ async function markRead(id?: string) {
 	&__item {
 		border-bottom: 1px solid $border-subtle;
 
-		&:first-child .notifications-page__row { padding-top: 0; }
 		&:last-child { border-bottom: 0; }
-		&:last-child .notifications-page__row { padding-bottom: 0; }
 	}
 
 	&__row {
@@ -421,6 +420,7 @@ async function markRead(id?: string) {
 		display: flex;
 		flex-direction: column;
 		gap: $spacing-md;
+		padding: $spacing-md;
 	}
 }
 </style>
