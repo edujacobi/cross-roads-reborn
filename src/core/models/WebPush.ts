@@ -1,6 +1,7 @@
 import webPush from "web-push";
 import { PushSubscriptionRepository } from "#core/repositories/PushSubscriptionRepository";
 import { logger } from "#shared/log";
+import { formatDiscordTimestamp } from "#shared/formatDiscordTimestamp";
 
 let isConfigured = false;
 
@@ -59,6 +60,10 @@ export class WebPush {
 	/** Discord markdown/emotes do not render in native notifications, so they are stripped. */
 	static ToPlainText(discordText: string) {
 		return discordText
+			.replace(/<t:(\d+)(?::([tTdDfFR]))?>/g, (_match, timestamp: string, style?: string) => {
+				const date = new Date(Number(timestamp) * 1_000);
+				return Number.isNaN(date.getTime()) ? "" : formatDiscordTimestamp(date, style);
+			})
 			.replace(/<a?:\w+:\d+>/g, "")
 			.replace(/^(?:-#|#{1,6})\s+/gm, "")
 			.replace(/\*\*|__|~~|`/g, "")

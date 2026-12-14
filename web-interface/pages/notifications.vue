@@ -20,6 +20,7 @@ import {
 	MarkAllNotificationsReadDocument,
 	MarkNotificationReadDocument,
 } from "~/graphql/generated";
+import { formatToastText } from "~/utils/formatToastText";
 import { NotificationType } from "../../src/core/types/Notifications";
 
 definePageMeta({ middleware: "auth" });
@@ -313,7 +314,7 @@ async function markRead(id?: string) {
 							:id="`notification-${entry.id}`"
 							class="notifications-page__body"
 						>
-							{{ entry.body }}
+							{{ formatToastText(entry.body) }}
 						</span>
 					</button>
 				</li>
