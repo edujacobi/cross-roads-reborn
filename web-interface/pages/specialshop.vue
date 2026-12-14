@@ -115,6 +115,7 @@ const supportedAvatarPreviewClasses = new Set([
 
 const vipBenefits = [
 	"Insígnia e decoração de avatar exclusivas no perfil, inventário e ranking.",
+	"Pode adicionar +25 amigos",
 	"50% de bônus na recompensa diária.",
 	"Acesso ao canal de desenvolvimento.",
 	"Menos tempo de espera entre comandos.",
