@@ -1,5 +1,7 @@
 import { AdminAuditLogRepository } from "#core/repositories/AdminAuditLogRepository";
+import type { AdminAuditLogCreateValues } from "#core/repositories/AdminAuditLogRepository";
 import type { AdminAuditActionId, AdminAuditRequestInfo, AdminAuditSettingId } from "#core/types/AdminAuditLog";
+import type { Transaction } from "sequelize";
 
 export type AdminAuditTarget =
 	| { userId: string; settingId?: never; gangId?: never }
@@ -39,8 +41,38 @@ export class AdminAuditLog {
 		newValue: unknown,
 		requestInfo: AdminAuditRequestInfo,
 	): Promise<void> {
+		await AdminAuditLogRepository.Create(
+			this.createValues(admin, actionId, target, previousValue, newValue, requestInfo),
+		);
+	}
+
+	static async RecordWithOperation<T>(
+		admin: { userId: string },
+		actionId: AdminAuditActionId,
+		target: AdminAuditTarget,
+		previousValue: unknown,
+		newValue: unknown,
+		requestInfo: AdminAuditRequestInfo,
+		operation: (transaction: Transaction) => Promise<T>,
+		shouldRecord: (result: T) => boolean,
+	): Promise<T> {
+		return await AdminAuditLogRepository.RunWithRecord(
+			this.createValues(admin, actionId, target, previousValue, newValue, requestInfo),
+			operation,
+			shouldRecord,
+		);
+	}
+
+	private static createValues(
+		admin: { userId: string },
+		actionId: AdminAuditActionId,
+		target: AdminAuditTarget,
+		previousValue: unknown,
+		newValue: unknown,
+		requestInfo: AdminAuditRequestInfo,
+	): AdminAuditLogCreateValues {
 		const deviceInfo = this.parseUserAgent(requestInfo.userAgent);
-		await AdminAuditLogRepository.Create({
+		return {
 			adminId: admin.userId,
 			adminIpAddress: requestInfo.ipAddress,
 			adminDeviceType: deviceInfo.deviceType,
@@ -53,7 +85,7 @@ export class AdminAuditLog {
 			previousValue: this.serialize(previousValue),
 			newValue: this.serialize(newValue),
 			createdAt: new Date(),
-		});
+		};
 	}
 
 	private static parseUserAgent(userAgent: string | null): {

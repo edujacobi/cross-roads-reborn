@@ -18,6 +18,7 @@ import { addMinutes } from "date-fns";
 import { type IRobberyStrategy } from "./IRobberyStrategy";
 import { time, TimestampStyles } from "discord.js";
 import { Prison } from "#core/models/Prison";
+import { Friendship } from "#core/models/Friendship";
 
 export class UserRobberyStrategy implements IRobberyStrategy {
 	Attacker: User;
@@ -137,6 +138,11 @@ export class UserRobberyStrategy implements IRobberyStrategy {
 		if (canRob && await this.Defender.HasBeenWithoutItemsForMoreThanAWeek()) {
 			canRob = false;
 			message = s.inactiveUser;
+		}
+
+		if (canRob && await Friendship.CanDirectlyAttack(this.Attacker.Id, this.Defender.Id)) {
+			canRob = false;
+			message = s.protectedFriend;
 		}
 
 		return { canRob, message };
@@ -322,6 +328,7 @@ export const Strings = {
 	[Language.English]: {
 		sameId: "You can't rob yourself, idiot!",
 		sameGang: "You can't rob a member of your own gang!",
+		protectedFriend: "You can't rob a friend while either of you has Peaceful friendship mode enabled, or during post-friendship protection.",
 		withoutNick: "This user hasn't set a nickname yet!",
 		withoutClass: "This user hasn't choose a class yet!",
 		inactiveUser: "This user appears inactive and cannot be targeted.",
@@ -395,6 +402,7 @@ export const Strings = {
 	[Language.Portuguese]: {
 		sameId: "Você não pode roubar a si mesmo, idiota!",
 		sameGang: "Você não pode roubar um membro da sua própria gangue!",
+		protectedFriend: "Você não pode roubar um amigo enquanto algum de vocês estiver no modo de amizade Pacífica ou durante a proteção após o fim da amizade.",
 		withoutNick: "Este usuário ainda não cadastrou um nickname!",
 		withoutClass: "Este usuário ainda não escolheu uma classe!",
 		inactiveUser: "Este usuário parece estar inativo e não pode ser alvo desta ação.",
@@ -468,6 +476,7 @@ export const Strings = {
 	[Language.Spanish]: {
 		sameId: "¡No puedes robarte a ti mesmo, idiota!",
 		sameGang: "¡No puedes robar a un miembro de tu propia cuadrilla!",
+		protectedFriend: "No puedes robar a un amigo si alguno tiene el modo de amistad Pacífica o durante la protección tras terminar la amistad.",
 		withoutNick: "¡Este usuario aún no ha establecido un apodo!",
 		withoutClass: "¡Este usuario aún no ha elegido una clase!",
 		inactiveUser: "Este usuario parece estar inactivo y no puede ser objetivo de esta acción.",

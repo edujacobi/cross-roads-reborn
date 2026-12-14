@@ -75,6 +75,7 @@ const actionNames: Record<number, string> = {
 	20: "Excluir jogador",
 	21: "Alterar dinheiro da gangue",
 	22: "Alterar saldo do cofre",
+	23: "Remover mensagem do chat",
 };
 
 const settingNames: Record<number, string> = {

@@ -15,11 +15,16 @@ import { useAuth } from "~/composables/useAuth";
 import { useMoneyFormat } from "~/composables/useMoneyFormat";
 import { imagePaths } from "~/constants/imagePaths";
 import {
+	FriendRequestAction,
 	GetAlmsStatusDocument,
+	GetMyFriendshipsDocument,
 	GetUserSelfActionsDocument,
 	GetVipGiftOptionsDocument,
 	GiftVipDocument,
 	GiveAlmsDocument,
+	RemoveFriendshipDocument,
+	ResolveFriendRequestDocument,
+	SendFriendRequestDocument,
 	StartBeatUpDocument,
 	StartUserRobberyDocument,
 } from "~/graphql/generated";
@@ -40,6 +45,44 @@ const vipDays = ref(7);
 const auth = useAuth();
 const { formatMoney, formatPlain } = useMoneyFormat();
 const isOtherUser = computed(() => !!auth.user.value && auth.user.value.userId !== props.userId);
+const {
+	result: friendshipsResult,
+	loading: friendshipsLoading,
+	error: friendshipsError,
+	refetch: refetchFriendships,
+} = useQuery(
+	GetMyFriendshipsDocument,
+	{},
+	{
+		enabled: isOtherUser,
+		fetchPolicy: "cache-and-network",
+	},
+);
+const friendships = computed(() => friendshipsResult.value?.myFriendships);
+const acceptedFriendship = computed(
+	() => friendships.value?.friends.find(({ userId }) => userId === props.userId) ?? null,
+);
+const incomingFriendRequest = computed(
+	() => friendships.value?.incoming.find(({ userId }) => userId === props.userId) ?? null,
+);
+const outgoingFriendRequest = computed(
+	() => friendships.value?.outgoing.find(({ userId }) => userId === props.userId) ?? null,
+);
+const friendshipActionLabel = computed(() => {
+	if (friendshipsError.value) return "Amizades indisponíveis";
+	if (friendshipsLoading.value && !friendships.value) return "Carregando amizade...";
+	if (acceptedFriendship.value) return "Desfazer amizade";
+	if (incomingFriendRequest.value) return "Aceitar amizade";
+	if (outgoingFriendRequest.value) return "Solicitação enviada";
+	return "Fazer amizade";
+});
+const { mutate: sendFriendRequest, loading: sendingFriendRequest } = useMutation(SendFriendRequestDocument);
+const { mutate: resolveFriendRequest, loading: resolvingFriendRequest } = useMutation(ResolveFriendRequestDocument);
+const { mutate: removeFriendship, loading: removingFriendship } = useMutation(RemoveFriendshipDocument);
+const friendshipActionLoading = computed(
+	() => sendingFriendRequest.value || resolvingFriendRequest.value || removingFriendship.value,
+);
+const unfriendDialogOpen = ref(false);
 const {
 	result: selfActionsResult,
 	loading: selfActionsLoading,
@@ -101,6 +144,7 @@ watch(
 		duelAction.value = null;
 		useGrenade.value = false;
 		vipDays.value = minimumDays.value;
+		unfriendDialogOpen.value = false;
 	},
 );
 
@@ -188,6 +232,66 @@ async function handleGiveAlms() {
 		emit("feedback", "error", error instanceof Error ? error.message : "Erro inesperado.");
 	}
 }
+
+async function refreshFriendshipData() {
+	try {
+		await refetchFriendships();
+		emit("refresh");
+	} catch (error: unknown) {
+		emit("feedback", "error", error instanceof Error ? error.message : "Não foi possível atualizar as amizades.");
+	}
+}
+
+async function handleFriendAction() {
+	if (acceptedFriendship.value) {
+		isMenuOpen.value = false;
+		unfriendDialogOpen.value = true;
+		return;
+	}
+	isMenuOpen.value = false;
+
+	try {
+		let response: { success: boolean; message: string } | undefined;
+		if (incomingFriendRequest.value) {
+			response = (
+				await resolveFriendRequest({
+					requestId: incomingFriendRequest.value.requestId,
+					action: FriendRequestAction.Accept,
+				})
+			)?.data?.resolveFriendRequest;
+		} else {
+			response = (await sendFriendRequest({ userId: props.userId }))?.data?.sendFriendRequest;
+		}
+
+		if (!response) {
+			emit("feedback", "error", "Não foi possível atualizar a amizade.");
+			return;
+		}
+		emit("feedback", response.success ? "success" : "error", response.message);
+		if (response.success) await refreshFriendshipData();
+	} catch (error: unknown) {
+		emit("feedback", "error", error instanceof Error ? error.message : "Erro inesperado.");
+	}
+}
+
+async function confirmUnfriend() {
+	try {
+		const result = await removeFriendship({ userId: props.userId });
+		const response = result?.data?.removeFriendship;
+		if (!response) {
+			emit("feedback", "error", "Não foi possível desfazer a amizade.");
+			return;
+		}
+
+		emit("feedback", response.success ? "success" : "error", response.message);
+		if (response.success) {
+			unfriendDialogOpen.value = false;
+			await refreshFriendshipData();
+		}
+	} catch (error: unknown) {
+		emit("feedback", "error", error instanceof Error ? error.message : "Erro inesperado.");
+	}
+}
 </script>
 
 <template>
@@ -206,6 +310,15 @@ async function handleGiveAlms() {
 					aria-hidden="true"
 				/>
 			</template>
+			<BaseButton
+				v-if="isOtherUser"
+				:variant="acceptedFriendship ? 'danger' : 'secondary'"
+				:disabled="friendshipsLoading || !!friendshipsError || friendshipActionLoading || !!outgoingFriendRequest"
+				@click="handleFriendAction"
+			>
+				{{ friendshipActionLabel }}
+			</BaseButton>
+
 			<BaseButton
 				v-if="isOtherUser"
 				variant="ghost"
@@ -269,6 +382,29 @@ async function handleGiveAlms() {
 				Roubar
 			</BaseButton>
 		</BaseToggleMenu>
+
+		<BaseModal
+			v-model:open="unfriendDialogOpen"
+			title="Desfazer amizade"
+			description="A conversa privada continuará disponível para leitura, mas novas mensagens exigirão uma amizade ativa."
+		>
+			<template #footer>
+				<BaseButton
+					variant="secondary"
+					:disabled="removingFriendship"
+					@click="unfriendDialogOpen = false"
+				>
+					Cancelar
+				</BaseButton>
+				<BaseButton
+					variant="danger"
+					:disabled="removingFriendship"
+					@click="confirmUnfriend"
+				>
+					{{ removingFriendship ? "Desfazendo..." : "Desfazer amizade" }}
+				</BaseButton>
+			</template>
+		</BaseModal>
 
 		<BaseModal
 			:open="duelAction !== null"

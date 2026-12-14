@@ -10,6 +10,7 @@ import { GangRecruitmentType, GangJoinRequestStatus } from "#core/types/GangRecr
 import { GangJoinRequestsRepository } from "#core/repositories/GangJoinRequestsRepository";
 import { WebPush } from "#core/models/WebPush";
 import { NotificationHistory } from "#core/models/NotificationHistory";
+import { Chat } from "#core/models/Chat";
 import { GangBaseId, GangBases } from "#core/types/GangBases";
 import { GangColorId } from "#core/types/GangColors";
 import { GangImportTiers, type ImportReward } from "#core/types/GangImportPools";
@@ -191,6 +192,7 @@ export class Gang {
 	 * @param description The description of the gang.
 	 * @param color The color of the gang.
 	 * @param image The image URL of the gang (optional).
+	 * @param recruitmentType The recruitment type for the gang.
 	 * @returns The result object with the created gang or a failure reason.
 	 */
 	static async Create(
@@ -1495,14 +1497,20 @@ export class Gang {
 	 * @returns A promise that resolves when the communication is sent.
 	 */
 	async OfficialCommunication(sender: User, message: IDescription | string) {
+		const chatMessage = (typeof message === "string" ? message : message[sender.Language]).trim();
+		if (!chatMessage || chatMessage.length > 4_000) {
+			throw new RangeError("Official gang messages must contain between 1 and 4,000 characters.");
+		}
 
 		Log.Info(`Gang ${this.Name} (Id: ${this.Id}) official communication from ${sender.Nickname} (Id: ${sender.Id}): ${message}`);
 
-		return await this.ComunicateAllMembers(message, sender, {
+		const result = await this.ComunicateAllMembers(message, sender, {
 			[Language.English]: "Official communication",
 			[Language.Portuguese]: "Comunicado oficial",
 			[Language.Spanish]: "Comunicado oficial",
 		});
+		await Chat.PostOfficialGangMessage(this.Id, sender.Id, chatMessage);
+		return result;
 	}
 
 	/**

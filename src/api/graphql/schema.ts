@@ -6,6 +6,29 @@ export const typeDefs = /* GraphQL */ `
         PLAYER
     }
 
+    enum FriendshipMode {
+        PEACEFUL
+        AGGRESSIVE
+    }
+
+    enum FriendRequestAction {
+        ACCEPT
+        REJECT
+        CANCEL
+    }
+
+    enum ChatScope {
+        GLOBAL
+        GANG
+        PRIVATE
+    }
+
+    enum ChatReportStatus {
+        PENDING
+        RESOLVED
+        DISMISSED
+    }
+
     enum SetMoneyMode {
         ADD
         SET
@@ -414,6 +437,7 @@ export const typeDefs = /* GraphQL */ `
     type UserDetail {
         id: ID!
         nickname: String!
+        friendshipMode: FriendshipMode!
         online: Boolean!
         avatarUrl: String
         avatarDecoration: String!
@@ -944,7 +968,115 @@ export const typeDefs = /* GraphQL */ `
         unreadCount: Int!
     }
 
+    type FriendProfile {
+        userId: ID!
+        nickname: String
+        avatarUrl: String
+        avatarDecoration: String!
+        friendshipMode: FriendshipMode!
+        lastWebSeenAt: String
+        acceptedAt: String
+    }
+
+    type FriendRequest {
+        requestId: ID!
+        userId: ID!
+        nickname: String
+        avatarUrl: String
+        avatarDecoration: String!
+        createdAt: String!
+    }
+
+    type IgnoredUser {
+        userId: ID!
+        nickname: String
+        avatarUrl: String
+        avatarDecoration: String!
+        ignoredAt: String!
+    }
+
+    type FriendshipsPage {
+        mode: FriendshipMode!
+        modeUnlocksAt: String
+        lastWebSeenAt: String
+        friendCount: Int!
+        friendLimit: Int!
+        friends: [FriendProfile!]!
+        incoming: [FriendRequest!]!
+        outgoing: [FriendRequest!]!
+        ignoredUsers: [IgnoredUser!]!
+    }
+
+    type ChatMessage {
+        id: ID!
+        scope: ChatScope!
+        senderId: ID!
+        senderNickname: String
+        senderAvatarUrl: String
+        senderAvatarDecoration: String!
+        recipientId: ID
+        gangId: ID
+        gangRole: String
+        content: String!
+        isIgnored: Boolean!
+        canIgnore: Boolean!
+        isOfficial: Boolean!
+        promotedAt: String
+        createdAt: String!
+    }
+
+    type GlobalChatPin {
+        messageId: ID!
+        expiresAt: String!
+    }
+
+    type ChatMessagesPage {
+        messages: [ChatMessage!]!
+        hasMore: Boolean!
+        activePin: GlobalChatPin
+        canSend: Boolean!
+    }
+
+    type PrivateChat {
+        userId: ID!
+        nickname: String
+        avatarUrl: String
+        avatarDecoration: String!
+        lastMessage: ChatMessage!
+    }
+
+    type ChatSendResult {
+        success: Boolean!
+        message: String!
+        chatMessage: ChatMessage
+        specialCoinBalance: Float
+    }
+
+    type ChatReport {
+        id: ID!
+        messageId: ID!
+        scope: ChatScope!
+        senderId: ID!
+        gangId: ID
+        reporterId: ID!
+        snapshotContent: String!
+        reason: String!
+        status: ChatReportStatus!
+        createdAt: String!
+        resolvedAt: String
+    }
+
+    type ChatReportPage {
+        entries: [ChatReport!]!
+        total: Int!
+    }
+
     type Query {
+        myFriendships: FriendshipsPage!
+        chatMessages(scope: ChatScope!, targetId: ID, beforeId: ID, limit: Int): ChatMessagesPage
+        myPrivateChats: [PrivateChat!]!
+        chatUnreadCount: Int!
+        chatReports(limit: Int, offset: Int, status: ChatReportStatus): ChatReportPage!
         myNotifications(limit: Int = 25, offset: Int = 0, type: Int): NotificationHistoryPage!
         notificationUnreadCount: Int!
         myGangInvites: [GangInvite!]!
@@ -1076,6 +1208,16 @@ export const typeDefs = /* GraphQL */ `
     }
 
     type Mutation {
+        setUserIgnored(userId: ID!, ignored: Boolean!): MutationResult!
+        sendChatMessage(scope: ChatScope!, targetId: ID, content: String!, megaphone: Boolean): ChatSendResult!
+        markChatRead(scope: ChatScope!, targetId: ID): MutationResult!
+        reportChatMessage(messageId: ID!, reason: String!): MutationResult!
+        resolveChatReport(reportId: ID!, status: ChatReportStatus!): MutationResult!
+        deleteChatMessage(messageId: ID!, scope: ChatScope!, reportId: ID): MutationResult!
+        sendFriendRequest(userId: ID!): MutationResult!
+        resolveFriendRequest(requestId: ID!, action: FriendRequestAction!): MutationResult!
+        removeFriendship(userId: ID!): MutationResult!
+        setFriendshipMode(mode: FriendshipMode!): MutationResult!
         markNotificationRead(id: ID!): NotificationReadResult!
         markAllNotificationsRead: NotificationReadResult!
         setVaultBalance(vault: VaultType!, amount: Float!): SeasonMutationResult!

@@ -187,6 +187,19 @@ onUnmounted(() => {
 				</div>
 			</BaseCard>
 
+			<BaseCard title="Modo de amizade">
+				<p v-if="player">
+					{{ player.friendshipMode === "PEACEFUL" ? "Pacífica" : "Agressiva" }}
+				</p>
+				<p v-else>Carregando...</p>
+				<BaseButton
+					:to="'/friends'"
+					variant="secondary"
+				>
+					Gerenciar amizades
+				</BaseButton>
+			</BaseCard>
+
 			<BaseCard
 				title="Eventos ativos"
 				v-if="activeEvents?.length"

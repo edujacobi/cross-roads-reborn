@@ -30,8 +30,8 @@ still required; replacing and deprecating the bot commands remains unfinished.
 
 | Area              | Current coverage                                                                                                                                     |
 |-------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Player features   | Account profile and settings, rankings, gangs, items and shops, jobs, bar, hospital, prison, scavenging, robberies, investments, casino, and updates |
-| Admin features    | Dashboard, user search and actions, VIP management, events, season controls, and audit log                                                           |
+| Player features   | Account profile and settings, friendships, global/gang/private chat, rankings, gangs, items and shops, jobs, bar, hospital, prison, scavenging, robberies, investments, casino, and updates |
+| Admin features    | Dashboard, user search and actions, VIP management, chat report moderation, events, season controls, and audit log                                                           |
 | Remaining roadmap | Deprecate Discord bot commands after the web interface covers the required workflows                                                                 |
 
 The app runs in Nuxt SPA mode and reads game data from the bot's GraphQL API.
@@ -140,17 +140,18 @@ artifact used for the CPanel deployment.
 
 ## Available routes
 
-| Routes                                                                                  | Features                                                     |
-|-----------------------------------------------------------------------------------------|--------------------------------------------------------------|
-| `/auth/callback`                                                                        | Discord OAuth callback                                       |
-| `/`, `/me`, `/rankings`, `/updates`                                                     | Dashboard, own profile, leaderboards, and updates            |
-| `/users`, `/users/[id]`                                                                 | User search, profiles, history, and role-appropriate actions |
-| `/gangs`, `/gangs/[id]`                                                                 | Gang creation, details, and management                       |
-| `/casino`, `/casino/[game]`                                                             | Casino games and multiplayer sessions                        |
-| `/items`, `/shop`, `/specialshop`, `/jobs`                                              | Item catalog, shops, and jobs                                |
-| `/bar`, `/hospital`, `/prison`, `/cemetery`                                             | Player status and related actions                            |
-| `/rob`, `/scavenge`, `/investments`                                                     | Robberies, scavenging, and investments                       |
-| `/admin/dashboard`, `/admin/vips`, `/admin/events`, `/admin/season`, `/admin/audit-log` | Administrative dashboards and controls                       |
+| Routes                                                                                                           | Features                                                     |
+|------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------|
+| `/auth/callback`                                                                                                 | Discord OAuth callback                                       |
+| `/`, `/me`, `/rankings`, `/updates`                                                                              | Dashboard, own profile, leaderboards, and updates            |
+| `/users`, `/users/[id]`                                                                                          | User search, profiles, history, and role-appropriate actions |
+| `/friends`, `/chat`                                                                                              | Friend requests, friendship mode, and real-time chat          |
+| `/gangs`, `/gangs/[id]`                                                                                          | Gang creation, details, and management                       |
+| `/casino`, `/casino/[game]`                                                                                      | Casino games and multiplayer sessions                        |
+| `/items`, `/shop`, `/specialshop`, `/jobs`                                                                       | Item catalog, shops, and jobs                                |
+| `/bar`, `/hospital`, `/prison`, `/cemetery`                                                                      | Player status and related actions                            |
+| `/rob`, `/scavenge`, `/investments`                                                                              | Robberies, scavenging, and investments                       |
+| `/admin/dashboard`, `/admin/vips`, `/admin/events`, `/admin/season`, `/admin/audit-log`, `/admin/chat-reports` | Administrative dashboards, chat reports, and controls       |
 
 ---
 

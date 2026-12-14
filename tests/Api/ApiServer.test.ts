@@ -1,8 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Collection } from "discord.js";
 import { signAuthToken } from "#api/auth/jwt";
 import { createApiServer } from "#api/server";
 import { setClient } from "#bot/client";
+
+vi.mock("#core/repositories/SocialRepository", () => ({
+	SocialRepository: {
+		RecordWebActivity: vi.fn().mockResolvedValue(undefined),
+	},
+}));
+
+import { SocialRepository } from "#core/repositories/SocialRepository";
 
 describe("API server proxy handling", () => {
 	it("uses the forwarded client IP when the request comes from a loopback proxy", async () => {
@@ -74,6 +82,10 @@ describe("SSE status routes", () => {
 });
 
 describe("Web presence heartbeat", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+	});
+
 	it("records activity for the authenticated user", async () => {
 		const client = setClient();
 		client.userLastCommand = new Collection();
@@ -95,6 +107,7 @@ describe("Web presence heartbeat", () => {
 
 			expect(response.statusCode).toBe(204);
 			expect(client.userLastCommand.get("123456")).toBeTypeOf("number");
+			expect(SocialRepository.RecordWebActivity).toHaveBeenCalledWith("123456");
 		}
 		finally {
 			await app.close();

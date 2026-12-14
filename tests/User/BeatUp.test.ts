@@ -8,6 +8,7 @@ import { ScavengeId } from "#core/types/Scavenge";
 import { ItemId } from "#core/types/Ids";
 import { ItemList, type UserItem } from "#core/types/Items";
 import { LocationId } from "#core/types/Locations";
+import { Friendship } from "#core/models/Friendship";
 
 // --- Global Mocks ---
 
@@ -26,6 +27,7 @@ describe("BeatUp", () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks();
+		vi.spyOn(Friendship, "CanDirectlyAttack").mockResolvedValue(null);
 		user = new User("123", Language.English);
 		user.Nickname = "TestUser";
 		user.Class = ClassId.Entrepreneur;
@@ -93,6 +95,15 @@ describe("BeatUp", () => {
 			const result = await beatUp.CanBeatUser();
 			expect(result.canBeat).toBe(false);
 			expect(result.message).toContain("gang");
+		});
+
+		it("blocks beat-ups when friendship mode protects both players", async () => {
+			vi.mocked(Friendship.CanDirectlyAttack).mockResolvedValue("PEACEFUL");
+
+			const result = await new BeatUp(user, defender).CanBeatUser();
+
+			expect(result.canBeat).toBe(false);
+			expect(result.message).toContain("Peaceful");
 		});
 
 		it("Should fail if defender has no nickname", async () => {

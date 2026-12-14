@@ -4,12 +4,15 @@
 >
 import {
 	Bell,
+	BookUser,
 	CalendarDays,
 	CalendarSync,
 	ChevronLeft,
 	LayoutDashboard,
 	LogOut,
 	Menu,
+	MessageSquareLock,
+	MessagesSquare,
 	Package,
 	Scroll,
 	Users,
@@ -37,7 +40,12 @@ import { useFallbackUserImage } from "~/composables/useFallbackImage";
 import { hasUnreadUpdates } from "~/composables/useUnreadUpdates";
 import { imagePaths } from "~/constants/imagePaths";
 import { localStorageKeys } from "~/constants/localStorageKeys";
-import { GetBlackMarketOpenDocument, GetUserGangDocument } from "~/graphql/generated";
+import {
+	GetBlackMarketOpenDocument,
+	GetChatUnreadCountDocument,
+	GetMyFriendshipsDocument,
+	GetUserGangDocument,
+} from "~/graphql/generated";
 import { SituationId } from "../../src/core/types/Ids";
 
 type NavigationItem = {
@@ -67,6 +75,32 @@ const { identity: notificationIdentity, unreadCount, refreshCount } = useNotific
 const { getSituationName, getSituationImageUrl } = useSituation();
 
 watch(notificationIdentity, refreshCount, { immediate: true });
+
+const { result: friendshipsResult } = useQuery(
+	GetMyFriendshipsDocument,
+	{},
+	{
+		enabled: computed(() => Boolean(auth.token.value)),
+		pollInterval: 30_000,
+	},
+);
+const incomingFriendRequestCount = computed(() => friendshipsResult.value?.myFriendships.incoming.length ?? 0);
+const { result: chatUnreadResult } = useQuery(
+	GetChatUnreadCountDocument,
+	{},
+	{
+		enabled: computed(() => Boolean(auth.token.value)),
+		pollInterval: 30_000,
+	},
+);
+const chatUnreadCount = computed(() => chatUnreadResult.value?.chatUnreadCount ?? 0);
+
+function getItemBadgeCount(item: { notificationBadge?: boolean; friendshipBadge?: boolean; chatBadge?: boolean }) {
+	if (item.notificationBadge) return unreadCount.value;
+	if (item.friendshipBadge) return incomingFriendRequestCount.value;
+	if (item.chatBadge) return chatUnreadCount.value;
+	return 0;
+}
 
 const { result: blackMarketResult } = useQuery(GetBlackMarketOpenDocument);
 const blackMarketOpen = computed(() => blackMarketResult.value?.blackMarketOpen ?? false);
@@ -100,6 +134,20 @@ const navigationGroups = computed<NavigationGroup[]>(() => [
 				to: { name: "users" },
 				icon: Users,
 				activeRouteNames: ["users", "users-id"],
+			},
+			{
+				label: "Amigos",
+				to: { name: "friends" },
+				icon: BookUser,
+				activeRouteNames: ["friends"],
+				friendshipBadge: true,
+			},
+			{
+				label: "Chat",
+				to: { name: "chat" },
+				icon: MessagesSquare,
+				activeRouteNames: ["chat"],
+				chatBadge: true,
 			},
 			{
 				label: "Rankings",
@@ -230,6 +278,12 @@ const navigationGroups = computed<NavigationGroup[]>(() => [
 							icon: VipIcon,
 							size: 20,
 							activeRouteNames: ["admin-vips"],
+						},
+						{
+							label: "Denúncias de chat",
+							to: { name: "admin-chat-reports" },
+							icon: MessageSquareLock,
+							activeRouteNames: ["admin-chat-reports"],
 						},
 						...(auth.canWrite.value
 							? [
@@ -405,7 +459,7 @@ const user = computed(() => {
 
 
 					]"
-					:aria-label="item.notificationBadge && unreadCount ? `${item.label}, ${unreadCount} não lidas` : item.label"
+					:aria-label="getItemBadgeCount(item) ? `${item.label}, ${getItemBadgeCount(item)} não lidas` : item.label"
 					:data-popover-text="isCollapsed ? item.label : undefined"
 					data-popover-direction="right"
 				>
@@ -418,11 +472,11 @@ const user = computed(() => {
 					<div class="sidebar__nav-label">
 						<p>{{ item.label }}</p>
 						<span
-							v-if="item.notificationBadge && unreadCount"
+							v-if="getItemBadgeCount(item)"
 							class="sidebar__nav-item-badge sidebar__nav-item-badge--badge-red"
 							aria-hidden="true"
 						>
-							{{ unreadCount }}
+							{{ getItemBadgeCount(item) }}
 						</span>
 						<span
 							v-if="item.hasNewBadge && hasNew"

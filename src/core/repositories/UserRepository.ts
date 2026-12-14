@@ -14,6 +14,14 @@ import UserBadges from "#core/database/UserBadges";
 import UserBundles from "#core/database/UserBundles";
 import { UserInvestments } from "#core/database/UserInvestments";
 import { UserItems } from "#core/database/UserItems";
+import {
+	ChatMessages,
+	ChatReadStates,
+	ChatReports,
+	UserFriendProtections,
+	UserFriendships,
+	UserSocialSettings,
+} from "#core/database/Social";
 import { Users } from "#core/database/Users";
 import { literal, Op, QueryTypes, type InferAttributes, type InferCreationAttributes, type Optional, type WhereOptions } from "sequelize";
 import { addDays } from "date-fns";
@@ -640,6 +648,20 @@ export class UserRepository {
 				{ tableName: LotteryTickets.tableName, column: "userId" },
 				{ tableName: RobHistories.tableName, column: "attackerId" },
 				{ tableName: RobHistories.tableName, column: "defenderId" },
+				{ tableName: UserFriendships.tableName, column: "userAId" },
+				{ tableName: UserFriendships.tableName, column: "userBId" },
+				{ tableName: UserFriendships.tableName, column: "requesterId" },
+				{ tableName: UserFriendships.tableName, column: "recipientId" },
+				{ tableName: UserSocialSettings.tableName, column: "userId" },
+				{ tableName: UserFriendProtections.tableName, column: "userAId" },
+				{ tableName: UserFriendProtections.tableName, column: "userBId" },
+				{ tableName: ChatMessages.tableName, column: "senderId" },
+				{ tableName: ChatMessages.tableName, column: "recipientId" },
+				{ tableName: ChatMessages.tableName, column: "deletedById" },
+				{ tableName: ChatReadStates.tableName, column: "userId" },
+				{ tableName: ChatReports.tableName, column: "reporterId" },
+				{ tableName: ChatReports.tableName, column: "reviewedById" },
+				{ tableName: ChatReports.tableName, column: "snapshotSenderId" },
 			];
 
 			const details: string[] = [];
@@ -667,6 +689,68 @@ export class UserRepository {
 				);
 
 				details.push(`- **${tableName}**: Swapped ${column}`);
+			}
+
+			await sequelize.query(
+				`UPDATE "${UserFriendships.tableName}"
+				SET "userAId" = "userBId", "userBId" = "userAId"
+				WHERE "userAId" > "userBId"`,
+				{ transaction },
+			);
+			await sequelize.query(
+				`UPDATE "${UserFriendProtections.tableName}"
+				SET "userAId" = "userBId", "userBId" = "userAId"
+				WHERE "userAId" > "userBId"`,
+				{ transaction },
+			);
+
+			const [messageKeys, readStateKeys] = await Promise.all([
+				ChatMessages.findAll({
+					attributes: ["conversationKey"],
+					where: { conversationKey: { [Op.like]: "PRIVATE:%" } },
+					transaction,
+				}),
+				ChatReadStates.findAll({
+					attributes: ["conversationKey"],
+					where: { conversationKey: { [Op.like]: "PRIVATE:%" } },
+					transaction,
+				}),
+			]);
+			const affectedKeys = new Set([...messageKeys, ...readStateKeys].map(row => row.conversationKey));
+			const keyChanges: { oldKey: string; temporaryKey: string; newKey: string }[] = [];
+			for (const [index, oldKey] of affectedKeys.entries()) {
+				const ids = oldKey.slice("PRIVATE:".length).split(":");
+				if (ids.length !== 2) continue;
+				const swapId = (id: string) => id === oldId ? newId : id === newId ? oldId : id;
+				const swappedIds = ids.map(swapId).sort();
+				const newKey = `PRIVATE:${swappedIds[0]}:${swappedIds[1]}`;
+				if (newKey !== oldKey) {
+					keyChanges.push({ oldKey, temporaryKey: `PRIVATE:SWAP${index}`, newKey });
+				}
+			}
+			for (const keyChange of keyChanges) {
+				await Promise.all([
+					ChatMessages.update(
+						{ conversationKey: keyChange.temporaryKey },
+						{ where: { conversationKey: keyChange.oldKey }, transaction },
+					),
+					ChatReadStates.update(
+						{ conversationKey: keyChange.temporaryKey },
+						{ where: { conversationKey: keyChange.oldKey }, transaction },
+					),
+				]);
+			}
+			for (const keyChange of keyChanges) {
+				await Promise.all([
+					ChatMessages.update(
+						{ conversationKey: keyChange.newKey },
+						{ where: { conversationKey: keyChange.temporaryKey }, transaction },
+					),
+					ChatReadStates.update(
+						{ conversationKey: keyChange.newKey },
+						{ where: { conversationKey: keyChange.temporaryKey }, transaction },
+					),
+				]);
 			}
 
 			await transaction.commit();

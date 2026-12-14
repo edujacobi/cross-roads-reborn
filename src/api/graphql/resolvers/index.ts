@@ -6,6 +6,8 @@ import { eventResolvers } from "./events";
 import { adminResolvers } from "./admin";
 import { meResolvers } from "./me";
 import { notificationResolvers } from "./notifications";
+import { friendshipResolvers } from "./friendships";
+import { chatResolvers } from "./chat";
 import type { ResolverFn } from "./helpers";
 
 export const resolvers: {
@@ -17,6 +19,8 @@ export const resolvers: {
 	UserDetail: userResolvers.UserDetail,
 	MultiplayerSession: meResolvers.MultiplayerSession,
 	Query: {
+		...chatResolvers.Query,
+		...friendshipResolvers.Query,
 		...notificationResolvers.Query,
 		...meResolvers.Query,
 		...userResolvers.Query,
@@ -27,6 +31,8 @@ export const resolvers: {
 		...adminResolvers.Query,
 	},
 	Mutation: {
+		...chatResolvers.Mutation,
+		...friendshipResolvers.Mutation,
 		...notificationResolvers.Mutation,
 		...meResolvers.Mutation,
 		...seasonResolvers.Mutation,

@@ -21,6 +21,7 @@ export enum AdminAuditActionId {
 	DeleteUser = 20,
 	SetGangMoney = 21,
 	SetVaultBalance = 22,
+	ChatMessageDelete = 23,
 }
 
 export enum AdminAuditSettingId {

@@ -10,6 +10,7 @@ interface Props {
 	disabled?: boolean;
 	type?: "button" | "submit" | "reset";
 	to?: string;
+	noText?: boolean;
 }
 
 withDefaults(defineProps<Props>(), {
@@ -17,6 +18,7 @@ withDefaults(defineProps<Props>(), {
 	size: "md",
 	disabled: false,
 	type: "button",
+	noText: false,
 });
 </script>
 
@@ -24,7 +26,7 @@ withDefaults(defineProps<Props>(), {
 	<NuxtLink
 		v-if="to"
 		:to="to"
-		:class="['base-button', `base-button--variant-${variant}`, `base-button--size-${size}`]"
+		:class="['base-button', `base-button--variant-${variant}`, `base-button--size-${size}`, noText ? 'no-text' : '']"
 	>
 		<slot />
 	</NuxtLink>
@@ -32,7 +34,7 @@ withDefaults(defineProps<Props>(), {
 		v-else
 		:type="type"
 		:disabled="disabled"
-		:class="['base-button', `base-button--variant-${variant}`, `base-button--size-${size}`]"
+		:class="['base-button', `base-button--variant-${variant}`, `base-button--size-${size}`, noText ? 'no-text' : '']"
 	>
 		<slot />
 	</button>
@@ -153,7 +155,7 @@ withDefaults(defineProps<Props>(), {
 		}
 	}
 
-	:deep(svg) {
+	&:not(.no-text):deep(svg) {
 		margin-right: calc($py - $px);
 	}
 }

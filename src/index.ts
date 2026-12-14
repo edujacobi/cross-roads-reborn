@@ -9,6 +9,7 @@ import { BackgroundPatternRegistry } from "#bot/ui/patterns/BackgroundPatternReg
 import { AvatarDecorationRegistry } from "#bot/ui/patterns/AvatarDecorationRegistry";
 import { startApiServer, stopApiServer } from "#api/server";
 import { sequelize } from "#core/database/Database";
+import "#core/database/Social";
 import { migrateAdminAuditLogsV2 } from "#core/database/migrations/AdminAuditLogsV2";
 import { migrateAdminAuditLogsV3 } from "#core/database/migrations/AdminAuditLogsV3";
 import { migrateAdminAuditLogsV4 } from "#core/database/migrations/AdminAuditLogsV4";
@@ -21,6 +22,7 @@ import { cleanupActiveEscapes, Prison } from "#core/models/Prison";
 import { TimedAction } from "#core/models/TimedAction";
 import { MultiplayerSession } from "#core/models/MultiplayerSession";
 import { NotificationHistory } from "#core/models/NotificationHistory";
+import { Chat } from "#core/models/Chat";
 import { initializeMultiplayerSessionDiscordBridge } from "#bot/utils/multiplayerSessionDiscordBridge";
 
 const client = setClient();
@@ -185,6 +187,7 @@ async function startApplication() {
 	await migrateGangDepositCooldowns();
 	await migrateNotificationHistoryTypes();
 	await NotificationHistory.Initialize();
+	await Chat.Initialize();
 	await Prison.Initialize();
 	await MultiplayerSession.Initialize();
 	await TimedAction.Initialize();

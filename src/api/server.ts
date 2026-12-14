@@ -14,7 +14,9 @@ import { registerEscapeStatusRoute } from "#api/sse/escapeStatus";
 import { registerScavengeStatusRoute } from "#api/sse/scavengeStatus";
 import { registerRobStatusRoute } from "#api/sse/robStatus";
 import { registerMultiplayerSessionsRoute } from "#api/sse/multiplayerSessions";
+import { registerChatRoute } from "#api/sse/chat";
 import { getClient } from "#bot/client";
+import { SocialRepository } from "#core/repositories/SocialRepository";
 
 let server: FastifyInstance | null = null;
 
@@ -69,6 +71,7 @@ export async function createApiServer(): Promise<FastifyInstance> {
 			if (authHeader?.startsWith("Bearer ")) {
 				const token = authHeader.substring(7);
 				const user = verifyAuthToken(token);
+				if (user) await SocialRepository.RecordWebActivity(user.userId);
 				return { user, auditRequestInfo };
 			}
 			return { user: null, auditRequestInfo };
@@ -162,6 +165,7 @@ export async function createApiServer(): Promise<FastifyInstance> {
 			return reply.status(401).send({ error: "Invalid or expired token." });
 		}
 
+		await SocialRepository.RecordWebActivity(user.userId);
 		getClient().userLastCommand.set(user.userId, Date.now());
 		return reply.status(204).send();
 	});
@@ -198,6 +202,7 @@ export async function createApiServer(): Promise<FastifyInstance> {
 	registerScavengeStatusRoute(app);
 	registerRobStatusRoute(app);
 	registerMultiplayerSessionsRoute(app);
+	registerChatRoute(app);
 
 	// Health Check
 	app.get("/health", async () => {

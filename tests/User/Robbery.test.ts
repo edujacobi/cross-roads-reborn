@@ -9,6 +9,7 @@ import { ItemId } from "#core/types/Ids";
 import { ScavengeId } from "#core/types/Scavenge";
 import { JobId } from "#core/types/Jobs";
 import { LocationId } from "#core/types/Locations";
+import { Friendship } from "#core/models/Friendship";
 
 vi.mock("#core/database/Users", () => ({
 	Users: {
@@ -25,6 +26,7 @@ describe("Robbery", () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks();
+		vi.spyOn(Friendship, "CanDirectlyAttack").mockResolvedValue(null);
 		user = new User("123", Language.English);
 		user.Nickname = "TestUser";
 		user.Class = ClassId.Entrepreneur;
@@ -60,6 +62,15 @@ describe("Robbery", () => {
 			const result = await robbery.CanRob();
 			expect(result.canRob).toBe(false);
 			expect(result.message).toContain("gang");
+		});
+
+		it("blocks direct robbery when friendship mode protects both players", async () => {
+			vi.mocked(Friendship.CanDirectlyAttack).mockResolvedValue("PEACEFUL");
+
+			const result = await new UserRobberyStrategy(user, defender).CanRob();
+
+			expect(result.canRob).toBe(false);
+			expect(result.message).toContain("Peaceful");
 		});
  
 		it("Should fail if defender has no nickname", async () => {

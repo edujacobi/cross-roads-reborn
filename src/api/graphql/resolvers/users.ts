@@ -20,6 +20,7 @@ import { UserBadge } from "#core/models/UserBadge";
 import { getClient } from "#bot/client";
 import { assertAuthenticated, mapUserDetail, topUserRankings } from "./helpers";
 import type { ResolverFn } from "./helpers";
+import { SocialRepository } from "#core/repositories/SocialRepository";
 
 function formatAvatarDecoration(decorationId: number): string {
 	return AvatarDecorationList[decorationId].Description[Language.English]
@@ -38,6 +39,11 @@ export const userResolvers: {
 	UserDetail: Record<string, ResolverFn>;
 } = {
 	UserDetail: {
+		friendshipMode: async (parent: unknown) => {
+			const user = parent as { id: string };
+			const settings = await SocialRepository.GetSettings(user.id);
+			return settings?.friendshipMode ?? "PEACEFUL";
+		},
 		investment: (parent: unknown, _: unknown, context: GraphQLContext) => {
 			const user = parent as {
 				id: string;

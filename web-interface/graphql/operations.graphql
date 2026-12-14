@@ -73,6 +73,7 @@ query GetEvents {
 query GetMePage($id: ID!) {
 	user(id: $id) {
 		nickname
+		friendshipMode
 		money
 		situationId
 		isInHospital
@@ -410,6 +411,7 @@ query GetUserProfile($id: ID!) {
 	user(id: $id) {
 		id
 		nickname
+		friendshipMode
 		online
 		money
 		avatarUrl
@@ -458,6 +460,83 @@ query GetUserProfile($id: ID!) {
 			name
 			description
 		}
+	}
+}
+
+query GetMyFriendships {
+	myFriendships {
+		mode
+		modeUnlocksAt
+		lastWebSeenAt
+		friendCount
+		friendLimit
+		friends {
+			userId
+			nickname
+			avatarUrl
+			avatarDecoration
+			friendshipMode
+			lastWebSeenAt
+			acceptedAt
+		}
+		incoming {
+			requestId
+			userId
+			nickname
+			avatarUrl
+			avatarDecoration
+			createdAt
+		}
+		outgoing {
+			requestId
+			userId
+			nickname
+			avatarUrl
+			avatarDecoration
+			createdAt
+		}
+		ignoredUsers {
+			userId
+			nickname
+			avatarUrl
+			avatarDecoration
+			ignoredAt
+		}
+	}
+}
+
+mutation SetUserIgnored($userId: ID!, $ignored: Boolean!) {
+	setUserIgnored(userId: $userId, ignored: $ignored) {
+		success
+		message
+	}
+}
+
+mutation SendFriendRequest($userId: ID!) {
+	sendFriendRequest(userId: $userId) {
+		success
+		message
+	}
+}
+
+mutation ResolveFriendRequest($requestId: ID!, $action: FriendRequestAction!) {
+	resolveFriendRequest(requestId: $requestId, action: $action) {
+		success
+		message
+	}
+}
+
+mutation RemoveFriendship($userId: ID!) {
+	removeFriendship(userId: $userId) {
+		success
+		message
+	}
+}
+
+mutation SetFriendshipMode($mode: FriendshipMode!) {
+	setFriendshipMode(mode: $mode) {
+		success
+		message
 	}
 }
 
@@ -2005,5 +2084,124 @@ mutation MarkAllNotificationsRead {
 	markAllNotificationsRead {
 		success
 		unreadCount
+	}
+}
+
+query GetChatMessages($scope: ChatScope!, $targetId: ID, $beforeId: ID, $limit: Int) {
+	chatMessages(scope: $scope, targetId: $targetId, beforeId: $beforeId, limit: $limit) {
+		messages {
+			id
+			scope
+			senderId
+			senderNickname
+			senderAvatarUrl
+			senderAvatarDecoration
+			recipientId
+			gangId
+			gangRole
+			content
+			isIgnored
+			canIgnore
+			isOfficial
+			promotedAt
+			createdAt
+		}
+		hasMore
+		activePin {
+			messageId
+			expiresAt
+		}
+		canSend
+	}
+}
+
+query GetMyPrivateChats {
+	myPrivateChats {
+		userId
+		nickname
+		avatarUrl
+		avatarDecoration
+		lastMessage {
+			id
+			senderId
+			content
+			createdAt
+		}
+	}
+}
+
+query GetChatUnreadCount {
+	chatUnreadCount
+}
+
+mutation SendChatMessage($scope: ChatScope!, $targetId: ID, $content: String!, $megaphone: Boolean) {
+	sendChatMessage(scope: $scope, targetId: $targetId, content: $content, megaphone: $megaphone) {
+		success
+		message
+		specialCoinBalance
+		chatMessage {
+			id
+			scope
+			senderId
+			senderNickname
+			senderAvatarUrl
+			senderAvatarDecoration
+			recipientId
+			gangId
+			gangRole
+			content
+			isIgnored
+			canIgnore
+			isOfficial
+			promotedAt
+			createdAt
+		}
+	}
+}
+
+mutation MarkChatRead($scope: ChatScope!, $targetId: ID) {
+	markChatRead(scope: $scope, targetId: $targetId) {
+		success
+		message
+	}
+}
+
+mutation ReportChatMessage($messageId: ID!, $reason: String!) {
+	reportChatMessage(messageId: $messageId, reason: $reason) {
+		success
+		message
+	}
+}
+
+query GetChatReports($limit: Int, $offset: Int, $status: ChatReportStatus) {
+	chatReports(limit: $limit, offset: $offset, status: $status) {
+		entries {
+			id
+			messageId
+			scope
+			senderId
+			gangId
+			reporterId
+			snapshotContent
+			reason
+			status
+			createdAt
+			resolvedAt
+		}
+		total
+	}
+}
+
+mutation ResolveChatReport($reportId: ID!, $status: ChatReportStatus!) {
+	resolveChatReport(reportId: $reportId, status: $status) {
+		success
+		message
+	}
+}
+
+mutation DeleteChatMessage($messageId: ID!, $scope: ChatScope!, $reportId: ID) {
+	deleteChatMessage(messageId: $messageId, scope: $scope, reportId: $reportId) {
+		success
+		message
 	}
 }

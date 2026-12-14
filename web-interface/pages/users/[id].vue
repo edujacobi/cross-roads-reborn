@@ -147,6 +147,18 @@ async function refreshUserDetails() {
 			@refresh="refetchProfile()"
 			@edit-decorations="openDecorationDialog"
 		/>
+		<nav
+			v-if="profile && !isOwnUser"
+			class="user-detail__social-actions"
+			aria-label="Ações sociais"
+		>
+			<BaseButton
+				:to="`/chat?scope=PRIVATE&userId=${userId}`"
+				variant="secondary"
+			>
+				Conversa privada
+			</BaseButton>
+		</nav>
 
 		<BaseModal
 			v-model:open="decorationDialogOpen"

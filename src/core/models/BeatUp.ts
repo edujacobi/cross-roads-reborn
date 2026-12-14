@@ -12,6 +12,7 @@ import { ItemId } from "#core/types/Ids";
 import { ItemList } from "#core/types/Items";
 import { EmoteString } from "#bot/utils/emotes";
 import { time, TimestampStyles } from "discord.js";
+import { Friendship } from "#core/models/Friendship";
 
 export interface BeatUpInitData {
 	cannotRun: boolean;
@@ -175,6 +176,11 @@ export class BeatUp {
 		if (canBeat && await this.Defender.HasBeenWithoutItemsForMoreThanAWeek()) {
 			canBeat = false;
 			message = s.inactiveUser;
+		}
+
+		if (canBeat && await Friendship.CanDirectlyAttack(this.Attacker.Id, this.Defender.Id)) {
+			canBeat = false;
+			message = s.protectedFriend;
 		}
 
 		return { canBeat, message };
@@ -341,6 +347,7 @@ export const Strings = {
 	[Language.English]: {
 		sameId: `You can't beat yourself up, idiot! ${EmoteString.Beat}`,
 		sameGang: `You can't beat up a member of your own gang! ${EmoteString.Beat}`,
+		protectedFriend: "You can't beat up a friend while either of you has Peaceful friendship mode enabled, or during post-friendship protection.",
 		withoutNick: `This user hasn't set a nickname yet! ${EmoteString.Beat}`,
 		withoutClass: `This user hasn't chosen a class yet! ${EmoteString.Beat}`,
 		inactiveUser: "This user appears inactive and cannot be targeted.",
@@ -418,6 +425,7 @@ export const Strings = {
 		// CanBeat
 		sameId: `Você não pode espancar a si mesmo, idiota! ${EmoteString.Beat}`,
 		sameGang: `Você não pode espancar um membro da sua própria gangue! ${EmoteString.Beat}`,
+		protectedFriend: "Você não pode espancar um amigo enquanto algum de vocês estiver no modo de amizade Pacífica ou durante a proteção após o fim da amizade.",
 		withoutNick: `Este usuário ainda não cadastrou um nickname! ${EmoteString.Beat}`,
 		withoutClass: `Este usuário ainda não escolheu uma classe! ${EmoteString.Beat}`,
 		inactiveUser: "Este usuário parece estar inativo e não pode ser alvo desta ação.",
@@ -495,6 +503,7 @@ export const Strings = {
 		// CanBeat
 		sameId: `¡No puedes golpearte a ti mismo, idiota! ${EmoteString.Beat}`,
 		sameGang: `¡No puedes golpear a un miembro de tu propia cuadrilla! ${EmoteString.Beat}`,
+		protectedFriend: "No puedes golpear a un amigo si alguno tiene el modo de amistad Pacífica o durante la protección tras terminar la amistad.",
 		withoutNick: `¡Este usuario no ha configurado un apodo todavía! ${EmoteString.Beat}`,
 		withoutClass: `¡Este usuario no ha elegido una clase todavía! ${EmoteString.Beat}`,
 		inactiveUser: "Este usuario parece estar inactivo y no puede ser objetivo de esta acción.",

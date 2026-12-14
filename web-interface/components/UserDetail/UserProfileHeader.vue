@@ -192,6 +192,10 @@ function getBadgeImage(badgeId: BadgeId): string {
 					/>
 					{{ user.className }}
 				</div>
+				<p class="user-profile__friendship-mode">
+					Modo de amizade:
+					<strong>{{ user.friendshipMode === "PEACEFUL" ? "Pacífica" : "Agressiva" }}</strong>
+				</p>
 
 				<div class="user-profile__attributes">
 					<span class="user-profile__attribute">
@@ -418,6 +422,16 @@ function getBadgeImage(badgeId: BadgeId): string {
 		border-radius: $radius-full;
 		background-color: color-mix(in srgb, $bg-input 50%, transparent);
 		margin-right: $spacing-sm;
+	}
+
+	&__friendship-mode {
+		align-self: center;
+		color: $text-secondary;
+		font-size: $font-size-14;
+
+		strong {
+			color: $text-primary;
+		}
 	}
 
 	&__attributes {

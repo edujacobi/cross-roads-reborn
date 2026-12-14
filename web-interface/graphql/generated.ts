@@ -113,6 +113,74 @@ export type CasinoStatus = {
   money: Scalars['Float']['output'];
 };
 
+export type ChatMessage = {
+  __typename?: 'ChatMessage';
+  canIgnore: Scalars['Boolean']['output'];
+  content: Scalars['String']['output'];
+  createdAt: Scalars['String']['output'];
+  gangId?: Maybe<Scalars['ID']['output']>;
+  gangRole?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  isIgnored: Scalars['Boolean']['output'];
+  isOfficial: Scalars['Boolean']['output'];
+  promotedAt?: Maybe<Scalars['String']['output']>;
+  recipientId?: Maybe<Scalars['ID']['output']>;
+  scope: ChatScope;
+  senderAvatarDecoration: Scalars['String']['output'];
+  senderAvatarUrl?: Maybe<Scalars['String']['output']>;
+  senderId: Scalars['ID']['output'];
+  senderNickname?: Maybe<Scalars['String']['output']>;
+};
+
+export type ChatMessagesPage = {
+  __typename?: 'ChatMessagesPage';
+  activePin?: Maybe<GlobalChatPin>;
+  canSend: Scalars['Boolean']['output'];
+  hasMore: Scalars['Boolean']['output'];
+  messages: Array<ChatMessage>;
+};
+
+export type ChatReport = {
+  __typename?: 'ChatReport';
+  createdAt: Scalars['String']['output'];
+  gangId?: Maybe<Scalars['ID']['output']>;
+  id: Scalars['ID']['output'];
+  messageId: Scalars['ID']['output'];
+  reason: Scalars['String']['output'];
+  reporterId: Scalars['ID']['output'];
+  resolvedAt?: Maybe<Scalars['String']['output']>;
+  scope: ChatScope;
+  senderId: Scalars['ID']['output'];
+  snapshotContent: Scalars['String']['output'];
+  status: ChatReportStatus;
+};
+
+export type ChatReportPage = {
+  __typename?: 'ChatReportPage';
+  entries: Array<ChatReport>;
+  total: Scalars['Int']['output'];
+};
+
+export enum ChatReportStatus {
+  Dismissed = 'DISMISSED',
+  Pending = 'PENDING',
+  Resolved = 'RESOLVED'
+}
+
+export enum ChatScope {
+  Gang = 'GANG',
+  Global = 'GLOBAL',
+  Private = 'PRIVATE'
+}
+
+export type ChatSendResult = {
+  __typename?: 'ChatSendResult';
+  chatMessage?: Maybe<ChatMessage>;
+  message: Scalars['String']['output'];
+  specialCoinBalance?: Maybe<Scalars['Float']['output']>;
+  success: Scalars['Boolean']['output'];
+};
+
 export type ClassCount = {
   __typename?: 'ClassCount';
   classId: Scalars['Int']['output'];
@@ -216,6 +284,51 @@ export type EventMutationResult = {
   __typename?: 'EventMutationResult';
   message: Scalars['String']['output'];
   success: Scalars['Boolean']['output'];
+};
+
+export type FriendProfile = {
+  __typename?: 'FriendProfile';
+  acceptedAt?: Maybe<Scalars['String']['output']>;
+  avatarDecoration: Scalars['String']['output'];
+  avatarUrl?: Maybe<Scalars['String']['output']>;
+  friendshipMode: FriendshipMode;
+  lastWebSeenAt?: Maybe<Scalars['String']['output']>;
+  nickname?: Maybe<Scalars['String']['output']>;
+  userId: Scalars['ID']['output'];
+};
+
+export type FriendRequest = {
+  __typename?: 'FriendRequest';
+  avatarDecoration: Scalars['String']['output'];
+  avatarUrl?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['String']['output'];
+  nickname?: Maybe<Scalars['String']['output']>;
+  requestId: Scalars['ID']['output'];
+  userId: Scalars['ID']['output'];
+};
+
+export enum FriendRequestAction {
+  Accept = 'ACCEPT',
+  Cancel = 'CANCEL',
+  Reject = 'REJECT'
+}
+
+export enum FriendshipMode {
+  Aggressive = 'AGGRESSIVE',
+  Peaceful = 'PEACEFUL'
+}
+
+export type FriendshipsPage = {
+  __typename?: 'FriendshipsPage';
+  friendCount: Scalars['Int']['output'];
+  friendLimit: Scalars['Int']['output'];
+  friends: Array<FriendProfile>;
+  ignoredUsers: Array<IgnoredUser>;
+  incoming: Array<FriendRequest>;
+  lastWebSeenAt?: Maybe<Scalars['String']['output']>;
+  mode: FriendshipMode;
+  modeUnlocksAt?: Maybe<Scalars['String']['output']>;
+  outgoing: Array<FriendRequest>;
 };
 
 export type GangBaseInfo = {
@@ -397,6 +510,12 @@ export type GangRoleInfo = {
   name: Scalars['String']['output'];
 };
 
+export type GlobalChatPin = {
+  __typename?: 'GlobalChatPin';
+  expiresAt: Scalars['String']['output'];
+  messageId: Scalars['ID']['output'];
+};
+
 export type HorseRaceBetResult = {
   __typename?: 'HorseRaceBetResult';
   amount?: Maybe<Scalars['Float']['output']>;
@@ -455,6 +574,15 @@ export type HospitalizedUserPage = {
   __typename?: 'HospitalizedUserPage';
   entries: Array<HospitalizedUser>;
   total: Scalars['Int']['output'];
+};
+
+export type IgnoredUser = {
+  __typename?: 'IgnoredUser';
+  avatarDecoration: Scalars['String']['output'];
+  avatarUrl?: Maybe<Scalars['String']['output']>;
+  ignoredAt: Scalars['String']['output'];
+  nickname?: Maybe<Scalars['String']['output']>;
+  userId: Scalars['ID']['output'];
 };
 
 export type InvestmentInfo = {
@@ -653,6 +781,7 @@ export type Mutation = {
   createGang: GangMutationResult;
   createGangRole: GangMutationResult;
   cureUser: MutationResult;
+  deleteChatMessage: MutationResult;
   deleteEvent: EventMutationResult;
   deleteUser: MutationResult;
   depositGang: GangMutationResult;
@@ -670,6 +799,7 @@ export type Mutation = {
   leaveGang: GangMutationResult;
   leaveMultiplayerSession: MultiplayerActionResult;
   markAllNotificationsRead: NotificationReadResult;
+  markChatRead: MutationResult;
   markNotificationRead: NotificationReadResult;
   payBribePrison: PrisonBribeResult;
   payPrivateHospital: HospitalResult;
@@ -677,11 +807,18 @@ export type Mutation = {
   playCoinFlip: CasinoPlayResult;
   removeAction: MutationResult;
   removeBadge: MutationResult;
+  removeFriendship: MutationResult;
+  reportChatMessage: MutationResult;
   resetCooldown: MutationResult;
+  resolveChatReport: MutationResult;
+  resolveFriendRequest: MutationResult;
   resolveGangJoinRequest: GangMutationResult;
   respondMultiplayerSession: MultiplayerActionResult;
   respondToGangInvite: GangMutationResult;
+  sendChatMessage: ChatSendResult;
+  sendFriendRequest: MutationResult;
   setClass: MutationResult;
+  setFriendshipMode: MutationResult;
   setGangMoney: GangMutationResult;
   setItem: MutationResult;
   setMainHeistAllowed: SeasonMutationResult;
@@ -691,6 +828,7 @@ export type Mutation = {
   setOwnBundleSkin: MutationResult;
   setOwnDecoration: MutationResult;
   setOwnItemSkin: MutationResult;
+  setUserIgnored: MutationResult;
   setVaultBalance: SeasonMutationResult;
   setVip: MutationResult;
   startBeatUp: MultiplayerActionResult;
@@ -825,6 +963,13 @@ export type MutationCureUserArgs = {
 };
 
 
+export type MutationDeleteChatMessageArgs = {
+  messageId: Scalars['ID']['input'];
+  reportId?: InputMaybe<Scalars['ID']['input']>;
+  scope: ChatScope;
+};
+
+
 export type MutationDeleteEventArgs = {
   id: Scalars['Int']['input'];
 };
@@ -900,6 +1045,12 @@ export type MutationLeaveMultiplayerSessionArgs = {
 };
 
 
+export type MutationMarkChatReadArgs = {
+  scope: ChatScope;
+  targetId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+
 export type MutationMarkNotificationReadArgs = {
   id: Scalars['ID']['input'];
 };
@@ -930,9 +1081,32 @@ export type MutationRemoveBadgeArgs = {
 };
 
 
+export type MutationRemoveFriendshipArgs = {
+  userId: Scalars['ID']['input'];
+};
+
+
+export type MutationReportChatMessageArgs = {
+  messageId: Scalars['ID']['input'];
+  reason: Scalars['String']['input'];
+};
+
+
 export type MutationResetCooldownArgs = {
   cooldown: Scalars['String']['input'];
   userId: Scalars['ID']['input'];
+};
+
+
+export type MutationResolveChatReportArgs = {
+  reportId: Scalars['ID']['input'];
+  status: ChatReportStatus;
+};
+
+
+export type MutationResolveFriendRequestArgs = {
+  action: FriendRequestAction;
+  requestId: Scalars['ID']['input'];
 };
 
 
@@ -955,9 +1129,27 @@ export type MutationRespondToGangInviteArgs = {
 };
 
 
+export type MutationSendChatMessageArgs = {
+  content: Scalars['String']['input'];
+  megaphone?: InputMaybe<Scalars['Boolean']['input']>;
+  scope: ChatScope;
+  targetId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+
+export type MutationSendFriendRequestArgs = {
+  userId: Scalars['ID']['input'];
+};
+
+
 export type MutationSetClassArgs = {
   classId: Scalars['Int']['input'];
   userId: Scalars['ID']['input'];
+};
+
+
+export type MutationSetFriendshipModeArgs = {
+  mode: FriendshipMode;
 };
 
 
@@ -1013,6 +1205,12 @@ export type MutationSetOwnDecorationArgs = {
 export type MutationSetOwnItemSkinArgs = {
   bundleId: Scalars['Int']['input'];
   itemId: Scalars['Int']['input'];
+};
+
+
+export type MutationSetUserIgnoredArgs = {
+  ignored: Scalars['Boolean']['input'];
+  userId: Scalars['ID']['input'];
 };
 
 
@@ -1212,6 +1410,15 @@ export type PrisonerUserPage = {
   total: Scalars['Int']['output'];
 };
 
+export type PrivateChat = {
+  __typename?: 'PrivateChat';
+  avatarDecoration: Scalars['String']['output'];
+  avatarUrl?: Maybe<Scalars['String']['output']>;
+  lastMessage: ChatMessage;
+  nickname?: Maybe<Scalars['String']['output']>;
+  userId: Scalars['ID']['output'];
+};
+
 export type Query = {
   __typename?: 'Query';
   activeEvents: Array<Event>;
@@ -1221,6 +1428,9 @@ export type Query = {
   barStatus: BarStatus;
   blackMarketOpen: Scalars['Boolean']['output'];
   bribeCost?: Maybe<Scalars['Float']['output']>;
+  chatMessages?: Maybe<ChatMessagesPage>;
+  chatReports: ChatReportPage;
+  chatUnreadCount: Scalars['Int']['output'];
   currentSeasonInfo: CurrentSeasonInfo;
   dashboardHistory: Array<DashboardSnapshot>;
   dashboardItemPopularity: Array<DashboardItemPopularity>;
@@ -1240,6 +1450,7 @@ export type Query = {
   myActiveGangJoinRequest?: Maybe<GangJoinRequest>;
   myCasinoStatus: CasinoStatus;
   myDecorations: MyDecorations;
+  myFriendships: FriendshipsPage;
   myGangInvites: Array<GangInvite>;
   myGangJoinRequestsHistory: Array<GangJoinRequest>;
   myHorseRaceStatus: HorseRaceStatus;
@@ -1247,6 +1458,7 @@ export type Query = {
   myLotteryStatus: LotteryStatus;
   myNotifications: NotificationHistoryPage;
   myPrisonStatus: MyPrisonStatus;
+  myPrivateChats: Array<PrivateChat>;
   myScavengeStatus: ScavengeStatus;
   mySkinBundles: Array<UserSkinBundle>;
   notificationUnreadCount: Scalars['Int']['output'];
@@ -1274,6 +1486,21 @@ export type QueryAdminAuditLogsArgs = {
 
 export type QueryAlmsStatusArgs = {
   receiverId: Scalars['ID']['input'];
+};
+
+
+export type QueryChatMessagesArgs = {
+  beforeId?: InputMaybe<Scalars['ID']['input']>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  scope: ChatScope;
+  targetId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+
+export type QueryChatReportsArgs = {
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  status?: InputMaybe<ChatReportStatus>;
 };
 
 
@@ -1642,6 +1869,7 @@ export type UserDetail = {
   deadUntil?: Maybe<Scalars['String']['output']>;
   defense: Scalars['Float']['output'];
   escapeHasTried: Scalars['Boolean']['output'];
+  friendshipMode: FriendshipMode;
   gang?: Maybe<GangInfo>;
   hospitalTime?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
@@ -1794,6 +2022,25 @@ export enum VaultType {
   Casino = 'CASINO'
 }
 
+export type ChatReportStatus =
+  | 'DISMISSED'
+  | 'PENDING'
+  | 'RESOLVED';
+
+export type ChatScope =
+  | 'GANG'
+  | 'GLOBAL'
+  | 'PRIVATE';
+
+export type FriendRequestAction =
+  | 'ACCEPT'
+  | 'CANCEL'
+  | 'REJECT';
+
+export type FriendshipMode =
+  | 'AGGRESSIVE'
+  | 'PEACEFUL';
+
 export type GangJoinRequestStatus =
   | 'ACCEPTED'
   | 'CANCELLED'
@@ -1865,7 +2112,7 @@ export type GetMePageQueryVariables = Exact<{
 }>;
 
 
-export type GetMePageQuery = { user: { nickname: string, money: number, situationId: number, isInHospital: boolean, hospitalTime: string | null, isInPrison: boolean, prisonTime: string | null, isWorking: boolean, currentJobId: number | null, jobEndsIn: string | null, isScavenging: boolean, scavengingId: number | null, isWanted: boolean, wantedTime: string | null, isRobbing: boolean, isBeingRobbed: boolean, robberUserId: string | null, robbedByUserId: string | null, robberyLocationId: number | null, robberyLocationName: string | null, isBeating: boolean, isBeingBeated: boolean, beaterUserId: string | null, beatenByUserId: string | null, activityTargetNickname: string | null, isInCasino: boolean, isDefendingInvestment: boolean, isInGangAction: boolean, isDead: boolean, deadUntil: string | null, badges: Array<{ id: number }> } | null, currentSeasonInfo: { startDate: string, season: number }, activeEvents: Array<{ id: number, type: number, value: number, periodStart: string, periodEnd: string, isActive: boolean }> };
+export type GetMePageQuery = { user: { nickname: string, friendshipMode: FriendshipMode, money: number, situationId: number, isInHospital: boolean, hospitalTime: string | null, isInPrison: boolean, prisonTime: string | null, isWorking: boolean, currentJobId: number | null, jobEndsIn: string | null, isScavenging: boolean, scavengingId: number | null, isWanted: boolean, wantedTime: string | null, isRobbing: boolean, isBeingRobbed: boolean, robberUserId: string | null, robbedByUserId: string | null, robberyLocationId: number | null, robberyLocationName: string | null, isBeating: boolean, isBeingBeated: boolean, beaterUserId: string | null, beatenByUserId: string | null, activityTargetNickname: string | null, isInCasino: boolean, isDefendingInvestment: boolean, isInGangAction: boolean, isDead: boolean, deadUntil: string | null, badges: Array<{ id: number }> } | null, currentSeasonInfo: { startDate: string, season: number }, activeEvents: Array<{ id: number, type: number, value: number, periodStart: string, periodEnd: string, isActive: boolean }> };
 
 export type GetBarStatusQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -1983,7 +2230,49 @@ export type GetUserProfileQueryVariables = Exact<{
 }>;
 
 
-export type GetUserProfileQuery = { user: { id: string, nickname: string, online: boolean, money: number, avatarUrl: string | null, avatarDecoration: string, backgroundDecoration: string, specialCoin: number | null, isVip: boolean, vipEternal: boolean, vipTime: string | null, class: number, className: string, attack: number, defense: number, situationId: number, isInHospital: boolean, hospitalTime: string | null, isInPrison: boolean, prisonTime: string | null, isWorking: boolean, currentJobId: number | null, jobEndsIn: string | null, isScavenging: boolean, scavengingId: number | null, scavengeTime: string | null, isWanted: boolean, wantedTime: string | null, isRobbing: boolean, isBeingRobbed: boolean, robberUserId: string | null, robbedByUserId: string | null, robberyLocationId: number | null, robberyLocationName: string | null, isBeating: boolean, isBeingBeated: boolean, beatUpTime: string | null, beaterUserId: string | null, beatenByUserId: string | null, activityTargetNickname: string | null, isInCasino: boolean, isDefendingInvestment: boolean, isInGangAction: boolean, isDead: boolean, deadUntil: string | null, badges: Array<{ id: number, name: string, description: string }> } | null };
+export type GetUserProfileQuery = { user: { id: string, nickname: string, friendshipMode: FriendshipMode, online: boolean, money: number, avatarUrl: string | null, avatarDecoration: string, backgroundDecoration: string, specialCoin: number | null, isVip: boolean, vipEternal: boolean, vipTime: string | null, class: number, className: string, attack: number, defense: number, situationId: number, isInHospital: boolean, hospitalTime: string | null, isInPrison: boolean, prisonTime: string | null, isWorking: boolean, currentJobId: number | null, jobEndsIn: string | null, isScavenging: boolean, scavengingId: number | null, scavengeTime: string | null, isWanted: boolean, wantedTime: string | null, isRobbing: boolean, isBeingRobbed: boolean, robberUserId: string | null, robbedByUserId: string | null, robberyLocationId: number | null, robberyLocationName: string | null, isBeating: boolean, isBeingBeated: boolean, beatUpTime: string | null, beaterUserId: string | null, beatenByUserId: string | null, activityTargetNickname: string | null, isInCasino: boolean, isDefendingInvestment: boolean, isInGangAction: boolean, isDead: boolean, deadUntil: string | null, badges: Array<{ id: number, name: string, description: string }> } | null };
+
+export type GetMyFriendshipsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type GetMyFriendshipsQuery = { myFriendships: { mode: FriendshipMode, modeUnlocksAt: string | null, lastWebSeenAt: string | null, friendCount: number, friendLimit: number, friends: Array<{ userId: string, nickname: string | null, avatarUrl: string | null, avatarDecoration: string, friendshipMode: FriendshipMode, lastWebSeenAt: string | null, acceptedAt: string | null }>, incoming: Array<{ requestId: string, userId: string, nickname: string | null, avatarUrl: string | null, avatarDecoration: string, createdAt: string }>, outgoing: Array<{ requestId: string, userId: string, nickname: string | null, avatarUrl: string | null, avatarDecoration: string, createdAt: string }>, ignoredUsers: Array<{ userId: string, nickname: string | null, avatarUrl: string | null, avatarDecoration: string, ignoredAt: string }> } };
+
+export type SetUserIgnoredMutationVariables = Exact<{
+  userId: string | number;
+  ignored: boolean;
+}>;
+
+
+export type SetUserIgnoredMutation = { setUserIgnored: { success: boolean, message: string } };
+
+export type SendFriendRequestMutationVariables = Exact<{
+  userId: string | number;
+}>;
+
+
+export type SendFriendRequestMutation = { sendFriendRequest: { success: boolean, message: string } };
+
+export type ResolveFriendRequestMutationVariables = Exact<{
+  requestId: string | number;
+  action: FriendRequestAction;
+}>;
+
+
+export type ResolveFriendRequestMutation = { resolveFriendRequest: { success: boolean, message: string } };
+
+export type RemoveFriendshipMutationVariables = Exact<{
+  userId: string | number;
+}>;
+
+
+export type RemoveFriendshipMutation = { removeFriendship: { success: boolean, message: string } };
+
+export type SetFriendshipModeMutationVariables = Exact<{
+  mode: FriendshipMode;
+}>;
+
+
+export type SetFriendshipModeMutation = { setFriendshipMode: { success: boolean, message: string } };
 
 export type GetSpecialShopQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -2832,12 +3121,84 @@ export type MarkAllNotificationsReadMutationVariables = Exact<{ [key: string]: n
 
 export type MarkAllNotificationsReadMutation = { markAllNotificationsRead: { success: boolean, unreadCount: number } };
 
+export type GetChatMessagesQueryVariables = Exact<{
+  scope: ChatScope;
+  targetId?: string | number | null | undefined;
+  beforeId?: string | number | null | undefined;
+  limit?: number | null | undefined;
+}>;
+
+
+export type GetChatMessagesQuery = { chatMessages: { hasMore: boolean, canSend: boolean, messages: Array<{ id: string, scope: ChatScope, senderId: string, senderNickname: string | null, senderAvatarUrl: string | null, senderAvatarDecoration: string, recipientId: string | null, gangId: string | null, gangRole: string | null, content: string, isIgnored: boolean, canIgnore: boolean, isOfficial: boolean, promotedAt: string | null, createdAt: string }>, activePin: { messageId: string, expiresAt: string } | null } | null };
+
+export type GetMyPrivateChatsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type GetMyPrivateChatsQuery = { myPrivateChats: Array<{ userId: string, nickname: string | null, avatarUrl: string | null, avatarDecoration: string, lastMessage: { id: string, senderId: string, content: string, createdAt: string } }> };
+
+export type GetChatUnreadCountQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type GetChatUnreadCountQuery = { chatUnreadCount: number };
+
+export type SendChatMessageMutationVariables = Exact<{
+  scope: ChatScope;
+  targetId?: string | number | null | undefined;
+  content: string;
+  megaphone?: boolean | null | undefined;
+}>;
+
+
+export type SendChatMessageMutation = { sendChatMessage: { success: boolean, message: string, specialCoinBalance: number | null, chatMessage: { id: string, scope: ChatScope, senderId: string, senderNickname: string | null, senderAvatarUrl: string | null, senderAvatarDecoration: string, recipientId: string | null, gangId: string | null, gangRole: string | null, content: string, isIgnored: boolean, canIgnore: boolean, isOfficial: boolean, promotedAt: string | null, createdAt: string } | null } };
+
+export type MarkChatReadMutationVariables = Exact<{
+  scope: ChatScope;
+  targetId?: string | number | null | undefined;
+}>;
+
+
+export type MarkChatReadMutation = { markChatRead: { success: boolean, message: string } };
+
+export type ReportChatMessageMutationVariables = Exact<{
+  messageId: string | number;
+  reason: string;
+}>;
+
+
+export type ReportChatMessageMutation = { reportChatMessage: { success: boolean, message: string } };
+
+export type GetChatReportsQueryVariables = Exact<{
+  limit?: number | null | undefined;
+  offset?: number | null | undefined;
+  status?: ChatReportStatus | null | undefined;
+}>;
+
+
+export type GetChatReportsQuery = { chatReports: { total: number, entries: Array<{ id: string, messageId: string, scope: ChatScope, senderId: string, gangId: string | null, reporterId: string, snapshotContent: string, reason: string, status: ChatReportStatus, createdAt: string, resolvedAt: string | null }> } };
+
+export type ResolveChatReportMutationVariables = Exact<{
+  reportId: string | number;
+  status: ChatReportStatus;
+}>;
+
+
+export type ResolveChatReportMutation = { resolveChatReport: { success: boolean, message: string } };
+
+export type DeleteChatMessageMutationVariables = Exact<{
+  messageId: string | number;
+  scope: ChatScope;
+  reportId?: string | number | null | undefined;
+}>;
+
+
+export type DeleteChatMessageMutation = { deleteChatMessage: { success: boolean, message: string } };
+
 
 export const GetDashboardStatsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetDashboardStats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"dashboardStats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"date"}},{"kind":"Field","name":{"kind":"Name","value":"activeUsers"}},{"kind":"Field","name":{"kind":"Name","value":"totalPlayers"}},{"kind":"Field","name":{"kind":"Name","value":"allUsers"}},{"kind":"Field","name":{"kind":"Name","value":"classCounts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"classId"}},{"kind":"Field","name":{"kind":"Name","value":"count"}}]}},{"kind":"Field","name":{"kind":"Name","value":"bankVaultValue"}},{"kind":"Field","name":{"kind":"Name","value":"casinoVaultValue"}},{"kind":"Field","name":{"kind":"Name","value":"totalGangs"}},{"kind":"Field","name":{"kind":"Name","value":"prisonCount"}},{"kind":"Field","name":{"kind":"Name","value":"hospitalCount"}},{"kind":"Field","name":{"kind":"Name","value":"jobCount"}},{"kind":"Field","name":{"kind":"Name","value":"scavengeCount"}},{"kind":"Field","name":{"kind":"Name","value":"casinoCount"}},{"kind":"Field","name":{"kind":"Name","value":"robberyCount"}},{"kind":"Field","name":{"kind":"Name","value":"beatUpCount"}},{"kind":"Field","name":{"kind":"Name","value":"idleCount"}},{"kind":"Field","name":{"kind":"Name","value":"englishCount"}},{"kind":"Field","name":{"kind":"Name","value":"portugueseCount"}},{"kind":"Field","name":{"kind":"Name","value":"spanishCount"}}]}}]}}]} as unknown as DocumentNode<GetDashboardStatsQuery, GetDashboardStatsQueryVariables>;
 export const GetDashboardHistoryDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetDashboardHistory"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"dashboardHistory"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"date"}},{"kind":"Field","name":{"kind":"Name","value":"activeUsers"}},{"kind":"Field","name":{"kind":"Name","value":"totalPlayers"}},{"kind":"Field","name":{"kind":"Name","value":"allUsers"}},{"kind":"Field","name":{"kind":"Name","value":"classCounts"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"classId"}},{"kind":"Field","name":{"kind":"Name","value":"count"}}]}},{"kind":"Field","name":{"kind":"Name","value":"totalGangs"}},{"kind":"Field","name":{"kind":"Name","value":"prisonCount"}},{"kind":"Field","name":{"kind":"Name","value":"hospitalCount"}},{"kind":"Field","name":{"kind":"Name","value":"jobCount"}},{"kind":"Field","name":{"kind":"Name","value":"scavengeCount"}},{"kind":"Field","name":{"kind":"Name","value":"casinoCount"}},{"kind":"Field","name":{"kind":"Name","value":"robberyCount"}},{"kind":"Field","name":{"kind":"Name","value":"beatUpCount"}},{"kind":"Field","name":{"kind":"Name","value":"idleCount"}},{"kind":"Field","name":{"kind":"Name","value":"englishCount"}},{"kind":"Field","name":{"kind":"Name","value":"portugueseCount"}},{"kind":"Field","name":{"kind":"Name","value":"spanishCount"}}]}}]}}]} as unknown as DocumentNode<GetDashboardHistoryQuery, GetDashboardHistoryQueryVariables>;
 export const GetDashboardItemPopularityDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetDashboardItemPopularity"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"dashboardItemPopularity"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"itemId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"userCount"}}]}}]}}]} as unknown as DocumentNode<GetDashboardItemPopularityQuery, GetDashboardItemPopularityQueryVariables>;
 export const GetEventsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetEvents"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"events"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"periodStart"}},{"kind":"Field","name":{"kind":"Name","value":"periodEnd"}},{"kind":"Field","name":{"kind":"Name","value":"isActive"}}]}}]}}]} as unknown as DocumentNode<GetEventsQuery, GetEventsQueryVariables>;
-export const GetMePageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetMePage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"user"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nickname"}},{"kind":"Field","name":{"kind":"Name","value":"money"}},{"kind":"Field","name":{"kind":"Name","value":"situationId"}},{"kind":"Field","name":{"kind":"Name","value":"isInHospital"}},{"kind":"Field","name":{"kind":"Name","value":"hospitalTime"}},{"kind":"Field","name":{"kind":"Name","value":"isInPrison"}},{"kind":"Field","name":{"kind":"Name","value":"prisonTime"}},{"kind":"Field","name":{"kind":"Name","value":"isWorking"}},{"kind":"Field","name":{"kind":"Name","value":"currentJobId"}},{"kind":"Field","name":{"kind":"Name","value":"jobEndsIn"}},{"kind":"Field","name":{"kind":"Name","value":"isScavenging"}},{"kind":"Field","name":{"kind":"Name","value":"scavengingId"}},{"kind":"Field","name":{"kind":"Name","value":"isWanted"}},{"kind":"Field","name":{"kind":"Name","value":"wantedTime"}},{"kind":"Field","name":{"kind":"Name","value":"isRobbing"}},{"kind":"Field","name":{"kind":"Name","value":"isBeingRobbed"}},{"kind":"Field","name":{"kind":"Name","value":"robberUserId"}},{"kind":"Field","name":{"kind":"Name","value":"robbedByUserId"}},{"kind":"Field","name":{"kind":"Name","value":"robberyLocationId"}},{"kind":"Field","name":{"kind":"Name","value":"robberyLocationName"}},{"kind":"Field","name":{"kind":"Name","value":"isBeating"}},{"kind":"Field","name":{"kind":"Name","value":"isBeingBeated"}},{"kind":"Field","name":{"kind":"Name","value":"beaterUserId"}},{"kind":"Field","name":{"kind":"Name","value":"beatenByUserId"}},{"kind":"Field","name":{"kind":"Name","value":"activityTargetNickname"}},{"kind":"Field","name":{"kind":"Name","value":"isInCasino"}},{"kind":"Field","name":{"kind":"Name","value":"isDefendingInvestment"}},{"kind":"Field","name":{"kind":"Name","value":"isInGangAction"}},{"kind":"Field","name":{"kind":"Name","value":"isDead"}},{"kind":"Field","name":{"kind":"Name","value":"deadUntil"}},{"kind":"Field","name":{"kind":"Name","value":"badges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"currentSeasonInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"startDate"}},{"kind":"Field","name":{"kind":"Name","value":"season"}}]}},{"kind":"Field","name":{"kind":"Name","value":"activeEvents"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"periodStart"}},{"kind":"Field","name":{"kind":"Name","value":"periodEnd"}},{"kind":"Field","name":{"kind":"Name","value":"isActive"}}]}}]}}]} as unknown as DocumentNode<GetMePageQuery, GetMePageQueryVariables>;
+export const GetMePageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetMePage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"user"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nickname"}},{"kind":"Field","name":{"kind":"Name","value":"friendshipMode"}},{"kind":"Field","name":{"kind":"Name","value":"money"}},{"kind":"Field","name":{"kind":"Name","value":"situationId"}},{"kind":"Field","name":{"kind":"Name","value":"isInHospital"}},{"kind":"Field","name":{"kind":"Name","value":"hospitalTime"}},{"kind":"Field","name":{"kind":"Name","value":"isInPrison"}},{"kind":"Field","name":{"kind":"Name","value":"prisonTime"}},{"kind":"Field","name":{"kind":"Name","value":"isWorking"}},{"kind":"Field","name":{"kind":"Name","value":"currentJobId"}},{"kind":"Field","name":{"kind":"Name","value":"jobEndsIn"}},{"kind":"Field","name":{"kind":"Name","value":"isScavenging"}},{"kind":"Field","name":{"kind":"Name","value":"scavengingId"}},{"kind":"Field","name":{"kind":"Name","value":"isWanted"}},{"kind":"Field","name":{"kind":"Name","value":"wantedTime"}},{"kind":"Field","name":{"kind":"Name","value":"isRobbing"}},{"kind":"Field","name":{"kind":"Name","value":"isBeingRobbed"}},{"kind":"Field","name":{"kind":"Name","value":"robberUserId"}},{"kind":"Field","name":{"kind":"Name","value":"robbedByUserId"}},{"kind":"Field","name":{"kind":"Name","value":"robberyLocationId"}},{"kind":"Field","name":{"kind":"Name","value":"robberyLocationName"}},{"kind":"Field","name":{"kind":"Name","value":"isBeating"}},{"kind":"Field","name":{"kind":"Name","value":"isBeingBeated"}},{"kind":"Field","name":{"kind":"Name","value":"beaterUserId"}},{"kind":"Field","name":{"kind":"Name","value":"beatenByUserId"}},{"kind":"Field","name":{"kind":"Name","value":"activityTargetNickname"}},{"kind":"Field","name":{"kind":"Name","value":"isInCasino"}},{"kind":"Field","name":{"kind":"Name","value":"isDefendingInvestment"}},{"kind":"Field","name":{"kind":"Name","value":"isInGangAction"}},{"kind":"Field","name":{"kind":"Name","value":"isDead"}},{"kind":"Field","name":{"kind":"Name","value":"deadUntil"}},{"kind":"Field","name":{"kind":"Name","value":"badges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"currentSeasonInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"startDate"}},{"kind":"Field","name":{"kind":"Name","value":"season"}}]}},{"kind":"Field","name":{"kind":"Name","value":"activeEvents"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"periodStart"}},{"kind":"Field","name":{"kind":"Name","value":"periodEnd"}},{"kind":"Field","name":{"kind":"Name","value":"isActive"}}]}}]}}]} as unknown as DocumentNode<GetMePageQuery, GetMePageQueryVariables>;
 export const GetBarStatusDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetBarStatus"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"barStatus"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"happyHour"}},{"kind":"Field","name":{"kind":"Name","value":"canDrink"}},{"kind":"Field","name":{"kind":"Name","value":"sessionDrinkCount"}},{"kind":"Field","name":{"kind":"Name","value":"normalRecord"}},{"kind":"Field","name":{"kind":"Name","value":"happyHourRecord"}},{"kind":"Field","name":{"kind":"Name","value":"drunkCount"}}]}}]}}]} as unknown as DocumentNode<GetBarStatusQuery, GetBarStatusQueryVariables>;
 export const DrinkAtBarDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"DrinkAtBar"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"drinkAtBar"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"success"}},{"kind":"Field","name":{"kind":"Name","value":"message"}},{"kind":"Field","name":{"kind":"Name","value":"beverage"}},{"kind":"Field","name":{"kind":"Name","value":"sensation"}},{"kind":"Field","name":{"kind":"Name","value":"drinkCount"}},{"kind":"Field","name":{"kind":"Name","value":"happyHour"}},{"kind":"Field","name":{"kind":"Name","value":"hospitalized"}},{"kind":"Field","name":{"kind":"Name","value":"hospitalTime"}},{"kind":"Field","name":{"kind":"Name","value":"normalRecord"}},{"kind":"Field","name":{"kind":"Name","value":"happyHourRecord"}},{"kind":"Field","name":{"kind":"Name","value":"drunkCount"}}]}}]}}]} as unknown as DocumentNode<DrinkAtBarMutation, DrinkAtBarMutationVariables>;
 export const GetBadgeCatalogDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetBadgeCatalog"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"badgeCatalog"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"special"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}}]}},{"kind":"Field","name":{"kind":"Name","value":"seasonal"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}}]}},{"kind":"Field","name":{"kind":"Name","value":"deprecated"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}}]}}]}}]}}]} as unknown as DocumentNode<GetBadgeCatalogQuery, GetBadgeCatalogQueryVariables>;
@@ -2853,7 +3214,13 @@ export const SearchUsersDocument = {"kind":"Document","definitions":[{"kind":"Op
 export const GetTopUsersDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetTopUsers"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"ranking"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UserRanking"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"limit"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"offset"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"topUsers"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"ranking"},"value":{"kind":"Variable","name":{"kind":"Name","value":"ranking"}}},{"kind":"Argument","name":{"kind":"Name","value":"limit"},"value":{"kind":"Variable","name":{"kind":"Name","value":"limit"}}},{"kind":"Argument","name":{"kind":"Name","value":"offset"},"value":{"kind":"Variable","name":{"kind":"Name","value":"offset"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"total"}},{"kind":"Field","name":{"kind":"Name","value":"entries"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"nickname"}},{"kind":"Field","name":{"kind":"Name","value":"avatarUrl"}},{"kind":"Field","name":{"kind":"Name","value":"avatarDecoration"}},{"kind":"Field","name":{"kind":"Name","value":"backgroundDecoration"}},{"kind":"Field","name":{"kind":"Name","value":"gangName"}},{"kind":"Field","name":{"kind":"Name","value":"gangAcronym"}},{"kind":"Field","name":{"kind":"Name","value":"gangColor"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"count"}}]}}]}}]}}]} as unknown as DocumentNode<GetTopUsersQuery, GetTopUsersQueryVariables>;
 export const GetTopGangsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetTopGangs"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"limit"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"offset"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"topGangs"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"limit"},"value":{"kind":"Variable","name":{"kind":"Name","value":"limit"}}},{"kind":"Argument","name":{"kind":"Name","value":"offset"},"value":{"kind":"Variable","name":{"kind":"Name","value":"offset"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"total"}},{"kind":"Field","name":{"kind":"Name","value":"currentUserGangId"}},{"kind":"Field","name":{"kind":"Name","value":"currentUserGangName"}},{"kind":"Field","name":{"kind":"Name","value":"currentUserGangColor"}},{"kind":"Field","name":{"kind":"Name","value":"entries"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"acronym"}},{"kind":"Field","name":{"kind":"Name","value":"imageUrl"}},{"kind":"Field","name":{"kind":"Name","value":"level"}},{"kind":"Field","name":{"kind":"Name","value":"experience"}},{"kind":"Field","name":{"kind":"Name","value":"memberRole"}},{"kind":"Field","name":{"kind":"Name","value":"color"}}]}}]}}]}}]} as unknown as DocumentNode<GetTopGangsQuery, GetTopGangsQueryVariables>;
 export const GetOnboardingPlayerDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetOnboardingPlayer"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"user"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nickname"}},{"kind":"Field","name":{"kind":"Name","value":"class"}}]}}]}}]} as unknown as DocumentNode<GetOnboardingPlayerQuery, GetOnboardingPlayerQueryVariables>;
-export const GetUserProfileDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetUserProfile"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"user"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"nickname"}},{"kind":"Field","name":{"kind":"Name","value":"online"}},{"kind":"Field","name":{"kind":"Name","value":"money"}},{"kind":"Field","name":{"kind":"Name","value":"avatarUrl"}},{"kind":"Field","name":{"kind":"Name","value":"avatarDecoration"}},{"kind":"Field","name":{"kind":"Name","value":"backgroundDecoration"}},{"kind":"Field","name":{"kind":"Name","value":"specialCoin"}},{"kind":"Field","name":{"kind":"Name","value":"isVip"}},{"kind":"Field","name":{"kind":"Name","value":"vipEternal"}},{"kind":"Field","name":{"kind":"Name","value":"vipTime"}},{"kind":"Field","name":{"kind":"Name","value":"class"}},{"kind":"Field","name":{"kind":"Name","value":"className"}},{"kind":"Field","name":{"kind":"Name","value":"attack"}},{"kind":"Field","name":{"kind":"Name","value":"defense"}},{"kind":"Field","name":{"kind":"Name","value":"situationId"}},{"kind":"Field","name":{"kind":"Name","value":"isInHospital"}},{"kind":"Field","name":{"kind":"Name","value":"hospitalTime"}},{"kind":"Field","name":{"kind":"Name","value":"isInPrison"}},{"kind":"Field","name":{"kind":"Name","value":"prisonTime"}},{"kind":"Field","name":{"kind":"Name","value":"isWorking"}},{"kind":"Field","name":{"kind":"Name","value":"currentJobId"}},{"kind":"Field","name":{"kind":"Name","value":"jobEndsIn"}},{"kind":"Field","name":{"kind":"Name","value":"isScavenging"}},{"kind":"Field","name":{"kind":"Name","value":"scavengingId"}},{"kind":"Field","name":{"kind":"Name","value":"scavengeTime"}},{"kind":"Field","name":{"kind":"Name","value":"isWanted"}},{"kind":"Field","name":{"kind":"Name","value":"wantedTime"}},{"kind":"Field","name":{"kind":"Name","value":"isRobbing"}},{"kind":"Field","name":{"kind":"Name","value":"isBeingRobbed"}},{"kind":"Field","name":{"kind":"Name","value":"robberUserId"}},{"kind":"Field","name":{"kind":"Name","value":"robbedByUserId"}},{"kind":"Field","name":{"kind":"Name","value":"robberyLocationId"}},{"kind":"Field","name":{"kind":"Name","value":"robberyLocationName"}},{"kind":"Field","name":{"kind":"Name","value":"isBeating"}},{"kind":"Field","name":{"kind":"Name","value":"isBeingBeated"}},{"kind":"Field","name":{"kind":"Name","value":"beatUpTime"}},{"kind":"Field","name":{"kind":"Name","value":"beaterUserId"}},{"kind":"Field","name":{"kind":"Name","value":"beatenByUserId"}},{"kind":"Field","name":{"kind":"Name","value":"activityTargetNickname"}},{"kind":"Field","name":{"kind":"Name","value":"isInCasino"}},{"kind":"Field","name":{"kind":"Name","value":"isDefendingInvestment"}},{"kind":"Field","name":{"kind":"Name","value":"isInGangAction"}},{"kind":"Field","name":{"kind":"Name","value":"isDead"}},{"kind":"Field","name":{"kind":"Name","value":"deadUntil"}},{"kind":"Field","name":{"kind":"Name","value":"badges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}}]}}]}}]}}]} as unknown as DocumentNode<GetUserProfileQuery, GetUserProfileQueryVariables>;
+export const GetUserProfileDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetUserProfile"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"user"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"nickname"}},{"kind":"Field","name":{"kind":"Name","value":"friendshipMode"}},{"kind":"Field","name":{"kind":"Name","value":"online"}},{"kind":"Field","name":{"kind":"Name","value":"money"}},{"kind":"Field","name":{"kind":"Name","value":"avatarUrl"}},{"kind":"Field","name":{"kind":"Name","value":"avatarDecoration"}},{"kind":"Field","name":{"kind":"Name","value":"backgroundDecoration"}},{"kind":"Field","name":{"kind":"Name","value":"specialCoin"}},{"kind":"Field","name":{"kind":"Name","value":"isVip"}},{"kind":"Field","name":{"kind":"Name","value":"vipEternal"}},{"kind":"Field","name":{"kind":"Name","value":"vipTime"}},{"kind":"Field","name":{"kind":"Name","value":"class"}},{"kind":"Field","name":{"kind":"Name","value":"className"}},{"kind":"Field","name":{"kind":"Name","value":"attack"}},{"kind":"Field","name":{"kind":"Name","value":"defense"}},{"kind":"Field","name":{"kind":"Name","value":"situationId"}},{"kind":"Field","name":{"kind":"Name","value":"isInHospital"}},{"kind":"Field","name":{"kind":"Name","value":"hospitalTime"}},{"kind":"Field","name":{"kind":"Name","value":"isInPrison"}},{"kind":"Field","name":{"kind":"Name","value":"prisonTime"}},{"kind":"Field","name":{"kind":"Name","value":"isWorking"}},{"kind":"Field","name":{"kind":"Name","value":"currentJobId"}},{"kind":"Field","name":{"kind":"Name","value":"jobEndsIn"}},{"kind":"Field","name":{"kind":"Name","value":"isScavenging"}},{"kind":"Field","name":{"kind":"Name","value":"scavengingId"}},{"kind":"Field","name":{"kind":"Name","value":"scavengeTime"}},{"kind":"Field","name":{"kind":"Name","value":"isWanted"}},{"kind":"Field","name":{"kind":"Name","value":"wantedTime"}},{"kind":"Field","name":{"kind":"Name","value":"isRobbing"}},{"kind":"Field","name":{"kind":"Name","value":"isBeingRobbed"}},{"kind":"Field","name":{"kind":"Name","value":"robberUserId"}},{"kind":"Field","name":{"kind":"Name","value":"robbedByUserId"}},{"kind":"Field","name":{"kind":"Name","value":"robberyLocationId"}},{"kind":"Field","name":{"kind":"Name","value":"robberyLocationName"}},{"kind":"Field","name":{"kind":"Name","value":"isBeating"}},{"kind":"Field","name":{"kind":"Name","value":"isBeingBeated"}},{"kind":"Field","name":{"kind":"Name","value":"beatUpTime"}},{"kind":"Field","name":{"kind":"Name","value":"beaterUserId"}},{"kind":"Field","name":{"kind":"Name","value":"beatenByUserId"}},{"kind":"Field","name":{"kind":"Name","value":"activityTargetNickname"}},{"kind":"Field","name":{"kind":"Name","value":"isInCasino"}},{"kind":"Field","name":{"kind":"Name","value":"isDefendingInvestment"}},{"kind":"Field","name":{"kind":"Name","value":"isInGangAction"}},{"kind":"Field","name":{"kind":"Name","value":"isDead"}},{"kind":"Field","name":{"kind":"Name","value":"deadUntil"}},{"kind":"Field","name":{"kind":"Name","value":"badges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}}]}}]}}]}}]} as unknown as DocumentNode<GetUserProfileQuery, GetUserProfileQueryVariables>;
+export const GetMyFriendshipsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetMyFriendships"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myFriendships"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"mode"}},{"kind":"Field","name":{"kind":"Name","value":"modeUnlocksAt"}},{"kind":"Field","name":{"kind":"Name","value":"lastWebSeenAt"}},{"kind":"Field","name":{"kind":"Name","value":"friendCount"}},{"kind":"Field","name":{"kind":"Name","value":"friendLimit"}},{"kind":"Field","name":{"kind":"Name","value":"friends"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"nickname"}},{"kind":"Field","name":{"kind":"Name","value":"avatarUrl"}},{"kind":"Field","name":{"kind":"Name","value":"avatarDecoration"}},{"kind":"Field","name":{"kind":"Name","value":"friendshipMode"}},{"kind":"Field","name":{"kind":"Name","value":"lastWebSeenAt"}},{"kind":"Field","name":{"kind":"Name","value":"acceptedAt"}}]}},{"kind":"Field","name":{"kind":"Name","value":"incoming"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"requestId"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"nickname"}},{"kind":"Field","name":{"kind":"Name","value":"avatarUrl"}},{"kind":"Field","name":{"kind":"Name","value":"avatarDecoration"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}},{"kind":"Field","name":{"kind":"Name","value":"outgoing"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"requestId"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"nickname"}},{"kind":"Field","name":{"kind":"Name","value":"avatarUrl"}},{"kind":"Field","name":{"kind":"Name","value":"avatarDecoration"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}},{"kind":"Field","name":{"kind":"Name","value":"ignoredUsers"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"nickname"}},{"kind":"Field","name":{"kind":"Name","value":"avatarUrl"}},{"kind":"Field","name":{"kind":"Name","value":"avatarDecoration"}},{"kind":"Field","name":{"kind":"Name","value":"ignoredAt"}}]}}]}}]}}]} as unknown as DocumentNode<GetMyFriendshipsQuery, GetMyFriendshipsQueryVariables>;
+export const SetUserIgnoredDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SetUserIgnored"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"userId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"ignored"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Boolean"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"setUserIgnored"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"userId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"userId"}}},{"kind":"Argument","name":{"kind":"Name","value":"ignored"},"value":{"kind":"Variable","name":{"kind":"Name","value":"ignored"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"success"}},{"kind":"Field","name":{"kind":"Name","value":"message"}}]}}]}}]} as unknown as DocumentNode<SetUserIgnoredMutation, SetUserIgnoredMutationVariables>;
+export const SendFriendRequestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SendFriendRequest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"userId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"sendFriendRequest"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"userId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"userId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"success"}},{"kind":"Field","name":{"kind":"Name","value":"message"}}]}}]}}]} as unknown as DocumentNode<SendFriendRequestMutation, SendFriendRequestMutationVariables>;
+export const ResolveFriendRequestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ResolveFriendRequest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"requestId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"action"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"FriendRequestAction"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolveFriendRequest"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"requestId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"requestId"}}},{"kind":"Argument","name":{"kind":"Name","value":"action"},"value":{"kind":"Variable","name":{"kind":"Name","value":"action"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"success"}},{"kind":"Field","name":{"kind":"Name","value":"message"}}]}}]}}]} as unknown as DocumentNode<ResolveFriendRequestMutation, ResolveFriendRequestMutationVariables>;
+export const RemoveFriendshipDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RemoveFriendship"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"userId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"removeFriendship"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"userId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"userId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"success"}},{"kind":"Field","name":{"kind":"Name","value":"message"}}]}}]}}]} as unknown as DocumentNode<RemoveFriendshipMutation, RemoveFriendshipMutationVariables>;
+export const SetFriendshipModeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SetFriendshipMode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"mode"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"FriendshipMode"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"setFriendshipMode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"mode"},"value":{"kind":"Variable","name":{"kind":"Name","value":"mode"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"success"}},{"kind":"Field","name":{"kind":"Name","value":"message"}}]}}]}}]} as unknown as DocumentNode<SetFriendshipModeMutation, SetFriendshipModeMutationVariables>;
 export const GetSpecialShopDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetSpecialShop"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"specialShop"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"vipPricePerDay"}},{"kind":"Field","name":{"kind":"Name","value":"vipMinimumDays"}},{"kind":"Field","name":{"kind":"Name","value":"skinBundles"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"price"}},{"kind":"Field","name":{"kind":"Name","value":"owned"}},{"kind":"Field","name":{"kind":"Name","value":"skins"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"itemId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"imagePath"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"avatarDecorations"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"price"}},{"kind":"Field","name":{"kind":"Name","value":"owned"}}]}},{"kind":"Field","name":{"kind":"Name","value":"backgroundDecorations"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"price"}},{"kind":"Field","name":{"kind":"Name","value":"owned"}}]}}]}}]}}]} as unknown as DocumentNode<GetSpecialShopQuery, GetSpecialShopQueryVariables>;
 export const GetMyDecorationsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetMyDecorations"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myDecorations"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"avatarDecorations"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"className"}}]}},{"kind":"Field","name":{"kind":"Name","value":"backgroundDecorations"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"className"}}]}}]}}]}}]} as unknown as DocumentNode<GetMyDecorationsQuery, GetMyDecorationsQueryVariables>;
 export const GetMySkinBundlesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetMySkinBundles"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"mySkinBundles"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"skins"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"itemId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"imagePath"}}]}}]}}]}}]} as unknown as DocumentNode<GetMySkinBundlesQuery, GetMySkinBundlesQueryVariables>;
@@ -2972,3 +3339,12 @@ export const GetNotificationUnreadCountDocument = {"kind":"Document","definition
 export const GetMyNotificationsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetMyNotifications"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"limit"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"offset"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"type"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myNotifications"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"limit"},"value":{"kind":"Variable","name":{"kind":"Name","value":"limit"}}},{"kind":"Argument","name":{"kind":"Name","value":"offset"},"value":{"kind":"Variable","name":{"kind":"Name","value":"offset"}}},{"kind":"Argument","name":{"kind":"Name","value":"type"},"value":{"kind":"Variable","name":{"kind":"Name","value":"type"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"entries"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"body"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"readAt"}}]}},{"kind":"Field","name":{"kind":"Name","value":"total"}},{"kind":"Field","name":{"kind":"Name","value":"unreadCount"}}]}}]}}]} as unknown as DocumentNode<GetMyNotificationsQuery, GetMyNotificationsQueryVariables>;
 export const MarkNotificationReadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"MarkNotificationRead"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"markNotificationRead"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"success"}},{"kind":"Field","name":{"kind":"Name","value":"unreadCount"}}]}}]}}]} as unknown as DocumentNode<MarkNotificationReadMutation, MarkNotificationReadMutationVariables>;
 export const MarkAllNotificationsReadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"MarkAllNotificationsRead"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"markAllNotificationsRead"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"success"}},{"kind":"Field","name":{"kind":"Name","value":"unreadCount"}}]}}]}}]} as unknown as DocumentNode<MarkAllNotificationsReadMutation, MarkAllNotificationsReadMutationVariables>;
+export const GetChatMessagesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetChatMessages"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"scope"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ChatScope"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"targetId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"beforeId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"limit"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"chatMessages"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"scope"},"value":{"kind":"Variable","name":{"kind":"Name","value":"scope"}}},{"kind":"Argument","name":{"kind":"Name","value":"targetId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"targetId"}}},{"kind":"Argument","name":{"kind":"Name","value":"beforeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"beforeId"}}},{"kind":"Argument","name":{"kind":"Name","value":"limit"},"value":{"kind":"Variable","name":{"kind":"Name","value":"limit"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"messages"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"scope"}},{"kind":"Field","name":{"kind":"Name","value":"senderId"}},{"kind":"Field","name":{"kind":"Name","value":"senderNickname"}},{"kind":"Field","name":{"kind":"Name","value":"senderAvatarUrl"}},{"kind":"Field","name":{"kind":"Name","value":"senderAvatarDecoration"}},{"kind":"Field","name":{"kind":"Name","value":"recipientId"}},{"kind":"Field","name":{"kind":"Name","value":"gangId"}},{"kind":"Field","name":{"kind":"Name","value":"gangRole"}},{"kind":"Field","name":{"kind":"Name","value":"content"}},{"kind":"Field","name":{"kind":"Name","value":"isIgnored"}},{"kind":"Field","name":{"kind":"Name","value":"canIgnore"}},{"kind":"Field","name":{"kind":"Name","value":"isOfficial"}},{"kind":"Field","name":{"kind":"Name","value":"promotedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}},{"kind":"Field","name":{"kind":"Name","value":"hasMore"}},{"kind":"Field","name":{"kind":"Name","value":"activePin"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"messageId"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}},{"kind":"Field","name":{"kind":"Name","value":"canSend"}}]}}]}}]} as unknown as DocumentNode<GetChatMessagesQuery, GetChatMessagesQueryVariables>;
+export const GetMyPrivateChatsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetMyPrivateChats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myPrivateChats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"nickname"}},{"kind":"Field","name":{"kind":"Name","value":"avatarUrl"}},{"kind":"Field","name":{"kind":"Name","value":"avatarDecoration"}},{"kind":"Field","name":{"kind":"Name","value":"lastMessage"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"senderId"}},{"kind":"Field","name":{"kind":"Name","value":"content"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]}}]}}]} as unknown as DocumentNode<GetMyPrivateChatsQuery, GetMyPrivateChatsQueryVariables>;
+export const GetChatUnreadCountDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetChatUnreadCount"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"chatUnreadCount"}}]}}]} as unknown as DocumentNode<GetChatUnreadCountQuery, GetChatUnreadCountQueryVariables>;
+export const SendChatMessageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SendChatMessage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"scope"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ChatScope"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"targetId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"content"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"megaphone"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Boolean"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"sendChatMessage"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"scope"},"value":{"kind":"Variable","name":{"kind":"Name","value":"scope"}}},{"kind":"Argument","name":{"kind":"Name","value":"targetId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"targetId"}}},{"kind":"Argument","name":{"kind":"Name","value":"content"},"value":{"kind":"Variable","name":{"kind":"Name","value":"content"}}},{"kind":"Argument","name":{"kind":"Name","value":"megaphone"},"value":{"kind":"Variable","name":{"kind":"Name","value":"megaphone"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"success"}},{"kind":"Field","name":{"kind":"Name","value":"message"}},{"kind":"Field","name":{"kind":"Name","value":"specialCoinBalance"}},{"kind":"Field","name":{"kind":"Name","value":"chatMessage"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"scope"}},{"kind":"Field","name":{"kind":"Name","value":"senderId"}},{"kind":"Field","name":{"kind":"Name","value":"senderNickname"}},{"kind":"Field","name":{"kind":"Name","value":"senderAvatarUrl"}},{"kind":"Field","name":{"kind":"Name","value":"senderAvatarDecoration"}},{"kind":"Field","name":{"kind":"Name","value":"recipientId"}},{"kind":"Field","name":{"kind":"Name","value":"gangId"}},{"kind":"Field","name":{"kind":"Name","value":"gangRole"}},{"kind":"Field","name":{"kind":"Name","value":"content"}},{"kind":"Field","name":{"kind":"Name","value":"isIgnored"}},{"kind":"Field","name":{"kind":"Name","value":"canIgnore"}},{"kind":"Field","name":{"kind":"Name","value":"isOfficial"}},{"kind":"Field","name":{"kind":"Name","value":"promotedAt"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}}]}}]}}]}}]} as unknown as DocumentNode<SendChatMessageMutation, SendChatMessageMutationVariables>;
+export const MarkChatReadDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"MarkChatRead"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"scope"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ChatScope"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"targetId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"markChatRead"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"scope"},"value":{"kind":"Variable","name":{"kind":"Name","value":"scope"}}},{"kind":"Argument","name":{"kind":"Name","value":"targetId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"targetId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"success"}},{"kind":"Field","name":{"kind":"Name","value":"message"}}]}}]}}]} as unknown as DocumentNode<MarkChatReadMutation, MarkChatReadMutationVariables>;
+export const ReportChatMessageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ReportChatMessage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"messageId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"reason"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"reportChatMessage"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"messageId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"messageId"}}},{"kind":"Argument","name":{"kind":"Name","value":"reason"},"value":{"kind":"Variable","name":{"kind":"Name","value":"reason"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"success"}},{"kind":"Field","name":{"kind":"Name","value":"message"}}]}}]}}]} as unknown as DocumentNode<ReportChatMessageMutation, ReportChatMessageMutationVariables>;
+export const GetChatReportsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetChatReports"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"limit"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"offset"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"status"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"ChatReportStatus"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"chatReports"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"limit"},"value":{"kind":"Variable","name":{"kind":"Name","value":"limit"}}},{"kind":"Argument","name":{"kind":"Name","value":"offset"},"value":{"kind":"Variable","name":{"kind":"Name","value":"offset"}}},{"kind":"Argument","name":{"kind":"Name","value":"status"},"value":{"kind":"Variable","name":{"kind":"Name","value":"status"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"entries"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"messageId"}},{"kind":"Field","name":{"kind":"Name","value":"scope"}},{"kind":"Field","name":{"kind":"Name","value":"senderId"}},{"kind":"Field","name":{"kind":"Name","value":"gangId"}},{"kind":"Field","name":{"kind":"Name","value":"reporterId"}},{"kind":"Field","name":{"kind":"Name","value":"snapshotContent"}},{"kind":"Field","name":{"kind":"Name","value":"reason"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"createdAt"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedAt"}}]}},{"kind":"Field","name":{"kind":"Name","value":"total"}}]}}]}}]} as unknown as DocumentNode<GetChatReportsQuery, GetChatReportsQueryVariables>;
+export const ResolveChatReportDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ResolveChatReport"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"reportId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"status"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ChatReportStatus"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolveChatReport"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"reportId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"reportId"}}},{"kind":"Argument","name":{"kind":"Name","value":"status"},"value":{"kind":"Variable","name":{"kind":"Name","value":"status"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"success"}},{"kind":"Field","name":{"kind":"Name","value":"message"}}]}}]}}]} as unknown as DocumentNode<ResolveChatReportMutation, ResolveChatReportMutationVariables>;
+export const DeleteChatMessageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"DeleteChatMessage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"messageId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"scope"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ChatScope"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"reportId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deleteChatMessage"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"messageId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"messageId"}}},{"kind":"Argument","name":{"kind":"Name","value":"scope"},"value":{"kind":"Variable","name":{"kind":"Name","value":"scope"}}},{"kind":"Argument","name":{"kind":"Name","value":"reportId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"reportId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"success"}},{"kind":"Field","name":{"kind":"Name","value":"message"}}]}}]}}]} as unknown as DocumentNode<DeleteChatMessageMutation, DeleteChatMessageMutationVariables>;
