@@ -5,7 +5,7 @@
 import { useQuery } from "@vue/apollo-composable";
 import { formatDistance } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { computed } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import BaseCard from "~/components/ui/BaseCard.vue";
 import BaseSkeleton from "~/components/ui/BaseSkeleton.vue";
 import RefreshButton from "~/components/ui/RefreshButton.vue";
@@ -19,7 +19,23 @@ const { result, loading, error, refetch } = useQuery(GetUserInvestmentDocument, 
 	fetchPolicy: "cache-and-network",
 });
 const investment = computed(() => result.value?.user?.investment);
+const now = ref(Date.now());
+const hasActiveHenchman = computed(() => {
+	const endsAt = investment.value?.henchmanEndsAt;
+	return endsAt !== null && endsAt !== undefined && new Date(endsAt).getTime() > now.value;
+});
+let henchmanClockInterval: ReturnType<typeof setInterval> | undefined;
 const { getInvestmentImageUrl } = useInvestment();
+
+onMounted(() => {
+	henchmanClockInterval = setInterval(() => {
+		now.value = Date.now();
+	}, 1_000);
+});
+
+onUnmounted(() => {
+	if (henchmanClockInterval) clearInterval(henchmanClockInterval);
+});
 </script>
 
 <template>
@@ -86,7 +102,7 @@ const { getInvestmentImageUrl } = useInvestment();
 						{{ formatDistance(investment.expiresAt, new Date(), { locale: ptBR }) }}
 					</time>
 					<p
-						v-if="showPrivateInfo && investment.henchmanEndsAt"
+						v-if="showPrivateInfo && hasActiveHenchman && investment.henchmanEndsAt"
 						class="user-investment__henchman"
 					>
 						<NuxtImg
@@ -96,8 +112,9 @@ const { getInvestmentImageUrl } = useInvestment();
 						/>
 						Capanga: contrato encerra em
 						<time :datetime="investment.henchmanEndsAt">
-							{{ formatDistance(investment.henchmanEndsAt, new Date(), { locale: ptBR }) }}
+							{{ formatDistance(investment.henchmanEndsAt, new Date(now), { locale: ptBR }) }}
 						</time>
+						<span v-if="investment.henchmanHospitalized"> — hospitalizado</span>
 					</p>
 				</div>
 			</div>

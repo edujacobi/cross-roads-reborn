@@ -271,6 +271,7 @@ export const typeDefs = /* GraphQL */ `
         expiresAt: String!
         nextPaymentValue: String
         henchmanEndsAt: String
+        henchmanHospitalized: Boolean
     }
 
     type InvestmentOption {

@@ -18,6 +18,28 @@ import { getWeeklyTarget } from "#core/types/Heist";
 import { MultiplayerSession } from "#core/models/MultiplayerSession";
 
 describe("GraphQL schema", () => {
+	it("exposes henchman hospitalization only to investment owners", () => {
+		const investment = {
+			id: 7,
+			defense: 10,
+			nextPaymentValue: "Cr$ 1.000",
+			henchmanEndsAt: "2026-12-15T12:00:00.000Z",
+			henchmanHospitalized: true,
+		};
+		const user = { id: "owner", investment };
+		const resolveInvestment = resolvers.UserDetail.investment;
+
+		expect(resolveInvestment(user, {}, {
+			user: { userId: "owner", username: "Owner", avatar: null, role: "PLAYER", situationId: 0 },
+		})).toEqual(investment);
+		expect(resolveInvestment(user, {}, {
+			user: { userId: "viewer", username: "Viewer", avatar: null, role: "PLAYER", situationId: 0 },
+		})).toMatchObject({
+			henchmanEndsAt: null,
+			henchmanHospitalized: null,
+		});
+	});
+
 	it("only exposes investment yield to the session target", () => {
 		const resolveInvestmentYield = resolvers.MultiplayerSession.investmentYield;
 		const session = { targetId: "defender", investmentYield: 25_000 };

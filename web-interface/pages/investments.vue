@@ -4,7 +4,7 @@
 >
 import { Bell, BellOff, ChevronDown, X } from "@lucide/vue";
 import { useMutation, useQuery } from "@vue/apollo-composable";
-import { computed, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import InvestmentIcon from "~/components/icons/InvestmentIcon.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
 import BaseModal from "~/components/ui/BaseModal.vue";
@@ -65,7 +65,23 @@ const showBuyModal = ref(false);
 const showAbandonModal = ref(false);
 const showHenchmanModal = ref(false);
 const selectedInvestment = ref<InvestmentOption | null>(null);
+const now = ref(Date.now());
+let henchmanClockInterval: ReturnType<typeof setInterval> | undefined;
 const { asideOpen, closeAside, toggleAside } = useResponsiveAside();
+const hasActiveHenchman = computed(() => {
+	const endsAt = investment.value?.henchmanEndsAt;
+	return investment.value?.hasHenchman === true && endsAt !== null && endsAt !== undefined && new Date(endsAt).getTime() > now.value;
+});
+
+onMounted(() => {
+	henchmanClockInterval = setInterval(() => {
+		now.value = Date.now();
+	}, 1_000);
+});
+
+onUnmounted(() => {
+	if (henchmanClockInterval) clearInterval(henchmanClockInterval);
+});
 
 function canBuy(option: InvestmentOption) {
 	return !!page.value?.isIdling && !investment.value && page.value.money >= option.price;
@@ -371,23 +387,23 @@ async function toggleYieldNotifications() {
 							</div>
 						</dl>
 						<p
-							v-if="investment.henchmanHospitalized"
+							v-if="investment.henchmanHospitalized && hasActiveHenchman"
 							class="investments-page__henchman-status"
 							role="status"
 						>
 							Seu capanga está hospitalizado.
 						</p>
 						<p
-							v-else-if="investment.hasHenchman && investment.henchmanEndsAt"
+							v-else-if="hasActiveHenchman && investment.henchmanEndsAt"
 							class="investments-page__henchman-status"
 							role="status"
 						>
-							Capanga contratado até {{ distance(new Date(), new Date(investment.henchmanEndsAt)) }}.
+							Capanga contratado até {{ distance(new Date(now), new Date(investment.henchmanEndsAt)) }}.
 						</p>
 						<div class="investments-page__actions">
 							<BaseButton
 								variant="success"
-								:disabled="investment.hasHenchman || hiring"
+								:disabled="hasActiveHenchman || hiring"
 								@click="showHenchmanModal = true"
 							>
 								<NuxtImg
@@ -395,7 +411,7 @@ async function toggleYieldNotifications() {
 									width="18"
 									alt=""
 								/>
-								{{ investment.hasHenchman ? "Capanga contratado" : "Contratar capanga" }}
+								{{ hasActiveHenchman ? "Capanga contratado" : "Contratar capanga" }}
 							</BaseButton>
 							<BaseButton
 								variant="secondary"

@@ -52,6 +52,7 @@ export const userResolvers: {
 					defense: number;
 					nextPaymentValue: string | null;
 					henchmanEndsAt?: string | null;
+					henchmanHospitalized?: boolean | null;
 				} | null;
 			};
 			if (!user.investment) {
@@ -68,6 +69,7 @@ export const userResolvers: {
 				defense: null,
 				nextPaymentValue: null,
 				henchmanEndsAt: null,
+				henchmanHospitalized: null,
 			};
 		},
 	},

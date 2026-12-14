@@ -226,6 +226,7 @@ export async function mapUserDetail(user: User) {
 			defense: investInfo.BaseDefense,
 			nextPaymentValue: formatMoney(user.Investment.AccumulatedYield, Language.Portuguese),
 			henchmanEndsAt: user.Investment.HenchmanEndsAt?.toISOString(),
+			henchmanHospitalized: user.Investment.HenchmanHospitalized,
 		};
 	}
 
