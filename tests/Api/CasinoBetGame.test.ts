@@ -72,7 +72,7 @@ afterEach(() => {
 });
 
 describe("Casino bet submission", () => {
-	it("blocks overlapping bets and waits exactly ten seconds after the result", async () => {
+	it("blocks overlapping bets and waits exactly seven seconds after the result", async () => {
 		vi.useFakeTimers();
 		const { game, mutate } = setupGame();
 		const first = game.play();
@@ -81,9 +81,9 @@ describe("Casino bet submission", () => {
 		await vi.advanceTimersByTimeAsync(2_000);
 		await first;
 		expect(game.isPlaying.value).toBe(false);
-		expect(game.cooldownSeconds.value).toBe(10);
+		expect(game.cooldownSeconds.value).toBe(7);
 
-		await vi.advanceTimersByTimeAsync(9_999);
+		await vi.advanceTimersByTimeAsync(6_999);
 		await game.play();
 		expect(mutate).toHaveBeenCalledTimes(1);
 		await vi.advanceTimersByTimeAsync(1);

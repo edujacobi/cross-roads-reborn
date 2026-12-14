@@ -90,7 +90,7 @@ async function play(betAmount = amount.value, betSide = side.value) {
 
 		if (playResult.success) {
 			now.value = Date.now();
-			nextBetAt.value = now.value + 10_000;
+			nextBetAt.value = now.value + 7_000;
 			displayedBalance.value = playResult.money;
 			result.value = {
 				won: playResult.won ?? false,
