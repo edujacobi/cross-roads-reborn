@@ -12,7 +12,6 @@ import { getWeeklyTarget, HeistMissionId, isMainHeistDay } from "#core/types/Hei
 import { GangColor } from "#core/types/GangColors";
 import { getLanguageFromLocale, Language, type Localization } from "#core/models/Language";
 import type { User } from "#core/models/User";
-import { ClassId } from "#core/types/Classes";
 import { Log } from "#shared/log";
 import {
 	ButtonStyle,
@@ -45,7 +44,7 @@ module.exports = {
 				.setAccentColor(Colors.Red)
 				.addTexts([
 					`## ${s.title}`,
-					`${EmoteString.Gang} ${s.notInGang}`
+					`${EmoteString.Gang} ${s.notInGang}`,
 				]);
 			return replyWithContainer(interaction, container);
 		}
@@ -85,7 +84,7 @@ module.exports = {
 						.setCustomId("info_how_it_works")
 						.setLabel(s.btnHowItWorks)
 						.setStyle(ButtonStyle.Secondary),
-					)
+					),
 				)
 				.addLargeSeparator()
 				.addSectionComponents(submissions => submissions
@@ -96,7 +95,7 @@ module.exports = {
 						.setCustomId("info_submissions")
 						.setLabel(s.btnSubmissions)
 						.setStyle(ButtonStyle.Secondary),
-					)
+					),
 				)
 				.addLargeSeparator()
 				.addSectionComponents(actions => actions
@@ -107,10 +106,10 @@ module.exports = {
 						.setCustomId("open_actions_menu")
 						.setLabel(s.btnActions)
 						.setStyle(ButtonStyle.Primary),
-					)
+					),
 				)
 				.addFooter({
-					text: `${s.gang} ${gang.Name} • ${s.preparationBonus(bonus)}`
+					text: `${s.gang} ${gang.Name} • ${s.preparationBonus(bonus)}`,
 				});
 			return container;
 		};
@@ -176,11 +175,10 @@ module.exports = {
 				btn => btn
 					.setCustomId("back_to_menu")
 					.setLabel(s.btnBack)
-					.setStyle(ButtonStyle.Secondary)
-
+					.setStyle(ButtonStyle.Secondary),
 			)
 				.addFooter({
-					text: `${s.gang} ${gang.Name}`
+					text: `${s.gang} ${gang.Name}`,
 				});
 			return container;
 		};
@@ -286,10 +284,18 @@ module.exports = {
 				}
 				let missionId: HeistMissionId = HeistMissionId.Blueprint;
 
-				if (customId === "m1_blueprint") missionId = HeistMissionId.Blueprint;
-				else if (customId === "m2_getaway") missionId = HeistMissionId.GetawayCars;
-				else if (customId === "m3_hack") missionId = HeistMissionId.HackCameras;
-				else if (customId === "m4_heist") missionId = HeistMissionId.MainHeist;
+				if (customId === "m1_blueprint") {
+					missionId = HeistMissionId.Blueprint;
+				}
+				else if (customId === "m2_getaway") {
+					missionId = HeistMissionId.GetawayCars;
+				}
+				else if (customId === "m3_hack") {
+					missionId = HeistMissionId.HackCameras;
+				}
+				else if (customId === "m4_heist") {
+					missionId = HeistMissionId.MainHeist;
+				}
 
 				if (!await user.GetInfo()) {
 					return btnInteraction.reply({ content: s.cannotStart, flags: MessageFlags.Ephemeral });
@@ -297,13 +303,27 @@ module.exports = {
 				const checkStart = await Heist.ValidateStart(user, gang, missionId);
 				if (!checkStart.success) {
 					let errText: string = checkStart.reason ? s.cannotParticipate(checkStart.reason) : s.cannotStart;
-					if (checkStart.reason === "onlyLeader") errText = s.onlyLeader;
-					else if (checkStart.reason === "noBase") errText = s.noBase;
-					else if (checkStart.reason === "scheduleBlock") errText = s.scheduleBlock;
-					else if (checkStart.reason === "noMoney") errText = s.noMoney;
-					else if (checkStart.reason === "missionCompleted") errText = s.missionCompleted;
-					else if (checkStart.reason === "missionCooldown") errText = s.missionCooldown(time(checkStart.time!, TimestampStyles.RelativeTime));
-					else if (checkStart.reason === "heistCooldown") errText = s.heistCooldown(time(checkStart.time!, TimestampStyles.RelativeTime));
+					if (checkStart.reason === "onlyLeader") {
+						errText = s.onlyLeader;
+					}
+					else if (checkStart.reason === "noBase") {
+						errText = s.noBase;
+					}
+					else if (checkStart.reason === "scheduleBlock") {
+						errText = s.scheduleBlock;
+					}
+					else if (checkStart.reason === "noMoney") {
+						errText = s.noMoney;
+					}
+					else if (checkStart.reason === "missionCompleted") {
+						errText = s.missionCompleted;
+					}
+					else if (checkStart.reason === "missionCooldown") {
+						errText = s.missionCooldown(time(checkStart.time!, TimestampStyles.RelativeTime));
+					}
+					else if (checkStart.reason === "heistCooldown") {
+						errText = s.heistCooldown(time(checkStart.time!, TimestampStyles.RelativeTime));
+					}
 
 					return btnInteraction.reply({ content: errText, flags: MessageFlags.Ephemeral });
 				}
@@ -395,10 +415,7 @@ module.exports = {
 				else {
 					let totalAttack = 0;
 					for (const participant of view.participants) {
-						let attack = participant.attack;
-						if (participant.classId === ClassId.Hobo) attack *= 0.9;
-						else if (participant.classId === ClassId.Assassin) attack *= 1.1;
-						totalAttack += attack;
+						totalAttack += participant.attack;
 					}
 					chance = totalAttack / 50;
 					const heistState = await Heist.GetHeistState(sessionGang.Id);
@@ -606,7 +623,7 @@ const Strings = {
 			`### Vault rotation\n` +
 			`The target rotates weekly between the **${EmoteString.CentralBank} Central Bank** (5% of shop purchases) and the **${EmoteString.Casino} Casino** (10% of casino bets).\n` +
 			`### Payouts\n` +
-			`Steals **10% to 20%** of the active vault, split equally among participants (+10% for Thief) and the gang vault.\n` +
+			`Steals **10% to 20%** of the active vault, split among participants and the gang vault.\n` +
 			`### Availability\n` +
 			`Available on **Mondays, Wednesdays, and Fridays**.\n` +
 			`### Success chance\n` +
@@ -632,20 +649,34 @@ const Strings = {
 		alreadyIn: "You are already in this heist lobby.",
 		cannotParticipate: (reason: string) => {
 			switch (reason) {
-			case "notInSameGang": return "You cannot participate: You are not a member of this gang.";
-			case "notInGang": return "You cannot participate: You are not in a gang.";
-			case "lobbyFull": return "You cannot participate: The lobby is full.";
-			case "dead": return "You cannot participate: You are dead.";
-			case "scavenging": return "You cannot participate: You are scavenging.";
-			case "working": return "You cannot participate: You are working.";
-			case "prison": return "You cannot participate: You are imprisoned.";
-			case "wanted": return "You cannot participate: You are wanted.";
-			case "hospital": return "You cannot participate: You are hospitalized.";
-			case "escaping": return "You cannot participate: You are escaping.";
-			case "casino": return "You cannot participate: You are in a casino game.";
-			case "defendingInvestment": return "You cannot participate: You are defending an investment.";
-			case "gangAction": return "You cannot participate: You are participating in another gang action.";
-			default: return "You cannot participate: You are busy.";
+			case "notInSameGang":
+				return "You cannot participate: You are not a member of this gang.";
+			case "notInGang":
+				return "You cannot participate: You are not in a gang.";
+			case "lobbyFull":
+				return "You cannot participate: The lobby is full.";
+			case "dead":
+				return "You cannot participate: You are dead.";
+			case "scavenging":
+				return "You cannot participate: You are scavenging.";
+			case "working":
+				return "You cannot participate: You are working.";
+			case "prison":
+				return "You cannot participate: You are imprisoned.";
+			case "wanted":
+				return "You cannot participate: You are wanted.";
+			case "hospital":
+				return "You cannot participate: You are hospitalized.";
+			case "escaping":
+				return "You cannot participate: You are escaping.";
+			case "casino":
+				return "You cannot participate: You are in a casino game.";
+			case "defendingInvestment":
+				return "You cannot participate: You are defending an investment.";
+			case "gangAction":
+				return "You cannot participate: You are participating in another gang action.";
+			default:
+				return "You cannot participate: You are busy.";
 			}
 		},
 		inProgress: "Heist in progress...",
@@ -710,7 +741,7 @@ const Strings = {
 			`### Rotação de cofres\n` +
 			`O alvo rotaciona semanalmente entre o **${EmoteString.CentralBank} Banco Central** (5% das compras da loja) e o **${EmoteString.Casino} Cassino** (10% das apostas).\n` +
 			`### Pagamentos\n` +
-			`Rouba de **10% a 20%** do cofre ativo, dividido igualmente entre participantes (+10% para Ladrão) e o caixa da gangue.\n` +
+			`Rouba de **10% a 20%** do cofre ativo, dividido entre participantes e o caixa da gangue.\n` +
 			`### Disponibilidade\n` +
 			`Disponível nas **Segundas, Quartas e Sextas-feiras**.\n` +
 			`### Chance de sucesso\n` +
@@ -736,20 +767,34 @@ const Strings = {
 		alreadyIn: "Você já está participando deste golpe.",
 		cannotParticipate: (reason: string) => {
 			switch (reason) {
-			case "notInSameGang": return "Você não pode participar: Você não é membro desta gangue.";
-			case "notInGang": return "Você não pode participar: Você não está em uma gangue.";
-			case "lobbyFull": return "Você não pode participar: O lobby está cheio.";
-			case "dead": return "Você não pode participar: Você está morto.";
-			case "scavenging": return "Você não pode participar: Você está coletando itens.";
-			case "working": return "Você não pode participar: Você está trabalhando.";
-			case "prison": return "Você não pode participar: Você está preso.";
-			case "wanted": return "Você não pode participar: Você está sendo procurado.";
-			case "hospital": return "Você não pode participar: Você está hospitalizado.";
-			case "escaping": return "Você não pode participar: Você está fugindo.";
-			case "casino": return "Você não pode participar: Você está jogando no cassino.";
-			case "defendingInvestment": return "Você não pode participar: Você está defendendo um investimento.";
-			case "gangAction": return "Você não pode participar: Você já está em outra ação de gangue.";
-			default: return "Você não pode participar: Você está ocupado.";
+			case "notInSameGang":
+				return "Você não pode participar: Você não é membro desta gangue.";
+			case "notInGang":
+				return "Você não pode participar: Você não está em uma gangue.";
+			case "lobbyFull":
+				return "Você não pode participar: O lobby está cheio.";
+			case "dead":
+				return "Você não pode participar: Você está morto.";
+			case "scavenging":
+				return "Você não pode participar: Você está coletando itens.";
+			case "working":
+				return "Você não pode participar: Você está trabalhando.";
+			case "prison":
+				return "Você não pode participar: Você está preso.";
+			case "wanted":
+				return "Você não pode participar: Você está sendo procurado.";
+			case "hospital":
+				return "Você não pode participar: Você está hospitalizado.";
+			case "escaping":
+				return "Você não pode participar: Você está fugindo.";
+			case "casino":
+				return "Você não pode participar: Você está jogando no cassino.";
+			case "defendingInvestment":
+				return "Você não pode participar: Você está defendendo um investimento.";
+			case "gangAction":
+				return "Você não pode participar: Você já está em outra ação de gangue.";
+			default:
+				return "Você não pode participar: Você está ocupado.";
 			}
 		},
 		inProgress: "Golpe em andamento...",
@@ -814,7 +859,7 @@ const Strings = {
 			`### Rotación de bóvedas\n` +
 			`El objetivo rota semanalmente entre el **${EmoteString.CentralBank} Banco Central** (5% de las compras de la tienda) y el **${EmoteString.Casino} Casino** (10% de las apuestas).\n` +
 			`### Pagos\n` +
-			`Roba del **10% al 20%** de la bóveda activa, dividido en partes iguales entre participantes (+10% para Ladrón) y la caja de la cuadrilla.\n` +
+			`Roba del **10% al 20%** de la bóveda activa, dividido entre participantes y la caja de la cuadrilla.\n` +
 			`### Disponibilidad\n` +
 			`Disponible los **Lunes, Miércoles y Viernes**.\n` +
 			`### Probabilidad de éxito\n` +
@@ -840,20 +885,34 @@ const Strings = {
 		alreadyIn: "Ya estás participando en este golpe.",
 		cannotParticipate: (reason: string) => {
 			switch (reason) {
-			case "notInSameGang": return "No puedes participar: No eres miembro de esta cuadrilla.";
-			case "notInGang": return "No puedes participar: No estás en una cuadrilla.";
-			case "lobbyFull": return "No puedes participar: El lobby está lleno.";
-			case "dead": return "No puedes participar: Estás muerto.";
-			case "scavenging": return "No puedes participar: Estás recolectando objetos.";
-			case "working": return "No puedes participar: Estás trabajando.";
-			case "prison": return "No puedes participar: Estás encarcelado.";
-			case "wanted": return "No puedes participar: Estás siendo buscado.";
-			case "hospital": return "No puedes participar: Estás hospitalizado.";
-			case "escaping": return "No puedes participar: Estás escapando.";
-			case "casino": return "No puedes participar: Estás jugando en el casino.";
-			case "defendingInvestment": return "No puedes participar: Estás defendiendo una inversión.";
-			case "gangAction": return "No puedes participar: Ya estás en otra acción de cuadrilla.";
-			default: return "No puedes participar: Estás ocupado.";
+			case "notInSameGang":
+				return "No puedes participar: No eres miembro de esta cuadrilla.";
+			case "notInGang":
+				return "No puedes participar: No estás en una cuadrilla.";
+			case "lobbyFull":
+				return "No puedes participar: El lobby está lleno.";
+			case "dead":
+				return "No puedes participar: Estás muerto.";
+			case "scavenging":
+				return "No puedes participar: Estás recolectando objetos.";
+			case "working":
+				return "No puedes participar: Estás trabajando.";
+			case "prison":
+				return "No puedes participar: Estás encarcelado.";
+			case "wanted":
+				return "No puedes participar: Estás siendo buscado.";
+			case "hospital":
+				return "No puedes participar: Estás hospitalizado.";
+			case "escaping":
+				return "No puedes participar: Estás escapando.";
+			case "casino":
+				return "No puedes participar: Estás jugando en el casino.";
+			case "defendingInvestment":
+				return "No puedes participar: Estás defendiendo una inversión.";
+			case "gangAction":
+				return "No puedes participar: Ya estás en otra acción de cuadrilla.";
+			default:
+				return "No puedes participar: Estás ocupado.";
 			}
 		},
 		inProgress: "Golpe en curso...",
