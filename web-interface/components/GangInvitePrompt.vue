@@ -36,7 +36,7 @@ const invite = ref<GangInvite | null>(props.preview ? mockInvite : null);
 const responding = ref(false);
 let pollTimer: ReturnType<typeof setInterval> | undefined;
 let loading = false;
-let queryErrorNotified = false;
+let queryErrorLogged = false;
 
 async function loadInvites() {
 	const owner = identity.value;
@@ -53,15 +53,13 @@ async function loadInvites() {
 		invite.value = data.myGangInvites.find(item => item.notificationId === invite.value?.notificationId)
 			?? data.myGangInvites[0]
 			?? null;
-		queryErrorNotified = false;
+		queryErrorLogged = false;
 	}
 	catch (error) {
-		if (owner === identity.value && !queryErrorNotified) {
-			showToast({
-				variant: "error",
-				text: `Não foi possível verificar convites de gangue: ${getErrorMessage(error, "Tente novamente.")}`,
-			});
-			queryErrorNotified = true;
+		if (owner === identity.value && !queryErrorLogged) {
+			// biome-ignore lint/suspicious/noConsole: Keep background failures available for diagnosis.
+			console.warn("Failed to check gang invites:", error);
+			queryErrorLogged = true;
 		}
 	}
 	finally {
@@ -120,7 +118,7 @@ watch(
 		if (props.preview) return;
 		invite.value = null;
 		responding.value = false;
-		queryErrorNotified = false;
+		queryErrorLogged = false;
 		if (pollTimer) clearInterval(pollTimer);
 		pollTimer = undefined;
 		if (!owner || !import.meta.client) return;
