@@ -657,7 +657,7 @@ const Strings = {
 		mission2Success: "Getaway cars purchased successfully!",
 		mission3Success: "Cameras hacked successfully!",
 		mission3Fail: "IP address was traced by federal agents! Hack failed and participants are jailed.",
-		mainSuccess: (stolen: string, share: string) => `Success! Stole **${stolen}** from the vault.\nEach participant received **${share}**, and the gang fund received **${share}**.`,
+		mainSuccess: (stolen: string, share: string) => `Success! Stole **${stolen}** from the vault.\nThe base share is **${share}** per participant, adjusted by class. The gang fund received **${share}**.`,
 		mainFail: (hours: number) => `Failure! You were caught escaping and all participants are jailed for **${hours} hours**.`,
 	},
 	[Language.Portuguese]: {
@@ -761,7 +761,7 @@ const Strings = {
 		mission2Success: "Carros de fuga comprados com sucesso!",
 		mission3Success: "Câmeras hackeadas com sucesso!",
 		mission3Fail: "O endereço IP foi rastreado pelos agentes federais! O hack falhou e os participantes foram presos.",
-		mainSuccess: (stolen: string, share: string) => `Sucesso! Roubados **${stolen}** do cofre.\nCada participante recebeu **${share}**, e o caixa da gangue recebeu **${share}**.`,
+		mainSuccess: (stolen: string, share: string) => `Sucesso! Roubados **${stolen}** do cofre.\nA parcela base é **${share}** por participante, ajustada pela classe. O caixa da gangue recebeu **${share}**.`,
 		mainFail: (hours: number) => `Falha! Vocês foram pegos tentando escapar e todos os participantes ficarão presos por **${hours} horas**.`,
 	},
 	[Language.Spanish]: {
@@ -865,7 +865,7 @@ const Strings = {
 		mission2Success: "¡Autos de escape comprados con éxito!",
 		mission3Success: "¡Cámaras hackeadas con éxito!",
 		mission3Fail: "¡La dirección IP fue rastreada por agentes federales! El hack falló y los participantes fueron encarcelados.",
-		mainSuccess: (stolen: string, share: string) => `¡Éxito! Robados **${stolen}** de la caja fuerte.\nCada participante recibió **${share}**, y la caja de la cuadrilla recibió **${share}**.`,
+		mainSuccess: (stolen: string, share: string) => `¡Éxito! Robados **${stolen}** de la caja fuerte.\nLa parte base es **${share}** por participante, ajustada según la clase. La caja de la cuadrilla recibió **${share}**.`,
 		mainFail: (hours: number) => `¡Fracaso! Fueron atrapados intentando escapar y todos los participantes serán encarcelados por **${hours} horas**.`,
 	},
 } as const satisfies Localization;

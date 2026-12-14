@@ -5,7 +5,7 @@ import { Prison } from "./Prison.js";
 import { GangHeistRepository } from "#core/repositories/GangHeistRepository";
 import { getWeeklyTarget, HeistMissionId, isMainHeistDay } from "#core/types/Heist";
 import { GangBaseId } from "#core/types/GangBases";
-import { ClassId } from "#core/types/Classes";
+import { getRobberyClassModifier } from "#core/types/Classes";
 import { addHours, addMinutes, isFuture } from "date-fns";
 
 export interface HeistValidationResult {
@@ -16,6 +16,16 @@ export interface HeistValidationResult {
 
 export class Heist {
 	public static readonly GETAWAY_CARS_COST = 8_000_000;
+	public static readonly WANTED_TIME_MINUTES = 60;
+
+	public static readonly MISSION_COOLDOWN_HOURS = 6;
+	public static readonly HEIST_COOLDOWN_HOURS = 24;
+
+	public static readonly SUBMISSION_JAIL_HOURS_MIN = 3;
+	public static readonly SUBMISSION_JAIL_HOURS_MAX = 5;
+
+	public static readonly MAIN_HEIST_JAIL_HOURS_MIN = 5;
+	public static readonly MAIN_HEIST_JAIL_HOURS_MAX = 7;
 
 	/**
 	 * Gets the heist state for a gang.
@@ -135,14 +145,19 @@ export class Heist {
 	/**
 	 * Resolves Mission 1 (Rob Bank Blueprint).
 	 */
-	static async ResolveMission1(gang: Gang, players: User[]): Promise<{ success: boolean; chance: number; isArrested: boolean; time: number }> {
+	static async ResolveMission1(gang: Gang, players: User[]): Promise<{
+		success: boolean;
+		chance: number;
+		isArrested: boolean;
+		time: number
+	}> {
 		const baseChance = 10;
 		const chancePerMember = 2.0;
 		const chance = Math.min(100, baseChance + players.length * chancePerMember);
 
 		const roll = Math.random() * 100;
 		const now = new Date();
-		const cooldown = addHours(now, 6);
+		const cooldown = addHours(now, Heist.MISSION_COOLDOWN_HOURS);
 
 		if (roll < chance) {
 			// Success
@@ -152,18 +167,7 @@ export class Heist {
 			});
 
 			for (const p of players) {
-				let factor: number;
-				if (p.Class === ClassId.Thief) {
-					factor = 1.15;
-				}
-				else if (p.Class === ClassId.Attorney) {
-					factor = 0.85;
-				}
-				else {
-					factor = 1.0;
-				}
-				const wantedMins = Math.round(45 * factor);
-				p.Wanted.Time = addMinutes(now, wantedMins);
+				p.Wanted.Time = addMinutes(now, Heist.WANTED_TIME_MINUTES);
 				p.Robbery.SuccessCount += 1;
 				await p.Update({
 					wantedTime: p.Wanted.Time,
@@ -180,8 +184,10 @@ export class Heist {
 				mission1CooldownUntil: cooldown,
 			});
 
-			// Jail time: random 4h to 5h
-			const baseJailTime = Math.floor(Math.random() * (5 - 4 + 1) + 4);
+			// Jail time: random 3h to 5h
+			const baseJailTime = Math.floor(Math.random() * (
+				Heist.SUBMISSION_JAIL_HOURS_MAX - Heist.SUBMISSION_JAIL_HOURS_MIN + 1
+			) + Heist.SUBMISSION_JAIL_HOURS_MIN);
 			const jailMinutes = baseJailTime * 60;
 
 			for (const p of players) {
@@ -212,7 +218,12 @@ export class Heist {
 	/**
 	 * Resolves Mission 3 (Hack Security Cameras).
 	 */
-	static async ResolveMission3(gang: Gang, players: User[]): Promise<{ success: boolean; chance: number; isArrested: boolean; time: number }> {
+	static async ResolveMission3(gang: Gang, players: User[]): Promise<{
+		success: boolean;
+		chance: number;
+		isArrested: boolean;
+		time: number
+	}> {
 		const baseChance = 15;
 		const chancePerMember = 1.0;
 		const chance = Math.min(100, baseChance + players.length * chancePerMember);
@@ -229,19 +240,7 @@ export class Heist {
 			});
 
 			for (const p of players) {
-				let factor: number;
-				if (p.Class === ClassId.Thief) {
-					factor = 1.15;
-				}
-				else if (p.Class === ClassId.Attorney) {
-					factor = 0.85;
-				}
-				else {
-					factor = 1.0;
-				}
-
-				const wantedMins = Math.round(45 * factor);
-				p.Wanted.Time = addMinutes(now, wantedMins);
+				p.Wanted.Time = addMinutes(now, Heist.WANTED_TIME_MINUTES);
 				p.Robbery.SuccessCount += 1;
 				await p.Update({
 					wantedTime: p.Wanted.Time,
@@ -258,8 +257,10 @@ export class Heist {
 				mission3CooldownUntil: cooldown,
 			});
 
-			// Jail time: random 4h to 5h
-			const baseJailTime = Math.floor(Math.random() * (5 - 4 + 1) + 4);
+			// Jail time: random 3h to 5h
+			const baseJailTime = Math.floor(Math.random() * (
+				Heist.SUBMISSION_JAIL_HOURS_MAX - Heist.SUBMISSION_JAIL_HOURS_MIN + 1
+			) + Heist.SUBMISSION_JAIL_HOURS_MIN);
 			const jailMinutes = baseJailTime * 60;
 
 			for (const p of players) {
@@ -287,10 +288,7 @@ export class Heist {
 		// Calculate total attack and base heist chance
 		let totalAtk = 0;
 		for (const p of players) {
-			let playerAtk = p.Attributes.Attack;
-			if (p.Class === ClassId.Hobo) playerAtk *= 0.9;
-			else if (p.Class === ClassId.Assassin) playerAtk *= 1.1;
-			totalAtk += playerAtk;
+			totalAtk += p.Attributes.Attack;
 		}
 
 		const divisor = 50;
@@ -306,7 +304,7 @@ export class Heist {
 
 		const roll = Math.random() * 100;
 		const now = new Date();
-		const cooldown = addHours(now, 24);
+		const cooldown = addHours(now, Heist.HEIST_COOLDOWN_HOURS);
 
 		// Reset all missions
 		await GangHeistRepository.Update(gang.Id, {
@@ -328,21 +326,9 @@ export class Heist {
 			const baseShare = Math.floor(stolenAmount / shares);
 
 			for (const p of players) {
-				let factor: number;
-				if (p.Class === ClassId.Thief) {
-					factor = 1.15;
-				}
-				else if (p.Class === ClassId.Attorney) {
-					factor = 0.85;
-				}
-				else {
-					factor = 1.0;
-				}
-				const wantedMins = Math.round(45 * factor);
-				p.Wanted.Time = addMinutes(now, wantedMins);
+				p.Wanted.Time = addMinutes(now, Heist.WANTED_TIME_MINUTES);
 
-				// Thief class gets a 10% bonus on their share payout
-				const payout = p.Class === ClassId.Thief ? Math.floor(baseShare * 1.10) : baseShare;
+				const payout = Math.floor(baseShare * getRobberyClassModifier(p.Class));
 				p.Money += payout;
 				p.Robbery.SuccessCount += 1;
 
@@ -381,8 +367,10 @@ export class Heist {
 		}
 		else {
 			// Failure!
-			// Jail time: random 8h to 10h
-			const baseJailTime = Math.floor(Math.random() * (10 - 8 + 1) + 8);
+			// Jail time: random 5h to 7h
+			const baseJailTime = Math.floor(Math.random() * (
+				Heist.MAIN_HEIST_JAIL_HOURS_MAX - Heist.MAIN_HEIST_JAIL_HOURS_MIN + 1
+			) + Heist.MAIN_HEIST_JAIL_HOURS_MIN);
 			const jailMinutes = baseJailTime * 60;
 
 			for (const p of players) {
