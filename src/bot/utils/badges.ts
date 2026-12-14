@@ -57,6 +57,7 @@ export const EmoteBadgeId = {
 		Preppy: "817097198860894310",
 		Politician: "816407267779411989",
 		Hypochondriac: "817965402621083748",
+		TopGang: "853053237011808256",
 	},
 	Season3: {
 		Top1Money: "854081687901175828",
@@ -173,6 +174,7 @@ export const EmoteBadgeString = {
 		Preppy: `<:badge_patricinha:${EmoteBadgeId.Season4.Preppy}>`,
 		Politician: `<:badge_deputado:${EmoteBadgeId.Season4.Politician}>`,
 		Hypochondriac: `<:badge_hipocondriaco:${EmoteBadgeId.Season4.Hypochondriac}>`,
+		TopGang: `<:Top_Gangue:${EmoteBadgeId.Season5.TopGang}>`,
 	},
 	Season3: {
 		Top1Money: `<:Top1Grana:${EmoteBadgeId.Season3.Top1Money}>`,

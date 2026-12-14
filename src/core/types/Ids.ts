@@ -210,6 +210,8 @@ export enum BadgeId {
 	DefeatedCoroamuru,
 	HalloweenArt2026,
 
+	S4Top1Gang, // Added later.
+
 	// Just for /badges command
 	S_Top1Money = 1_000,
 	S_Top2Money,

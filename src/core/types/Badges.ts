@@ -1041,6 +1041,23 @@ export const BadgeList: BadgeListType = {
 			String: EmoteBadgeString.Season4.Hypochondriac,
 		},
 	},
+	[BadgeId.S4Top1Gang]: {
+		Id: BadgeId.S4Top1Gang,
+		Name: {
+			[Language.English]: "Top Gang S4",
+			[Language.Portuguese]: "Top Gangue S4",
+			[Language.Spanish]: "Top Cuadrilla S4",
+		},
+		Description: {
+			[Language.English]: "1st place in Top Gang in the 4th season",
+			[Language.Portuguese]: "1º lugar no Top Gangue na 4ª temporada",
+			[Language.Spanish]: "1er lugar en Top Cuadrilla en la 4ta temporada",
+		},
+		Emoji: {
+			Id: EmoteBadgeId.Season4.TopGang,
+			String: EmoteBadgeString.Season4.TopGang,
+		},
+	},
 	[BadgeId.S5Top1Money]: {
 		Id: BadgeId.S5Top1Money,
 		Name: {
