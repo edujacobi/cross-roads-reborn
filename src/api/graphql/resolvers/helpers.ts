@@ -3,7 +3,7 @@ import { AdminAuditLog } from "#core/models/AdminAuditLog";
 import { BlackMarket } from "#core/models/BlackMarket";
 import type { AdminAuditTarget } from "#core/models/AdminAuditLog";
 import { type AdminAuditActionId } from "#core/types/AdminAuditLog";
-import { type User } from "#core/models/User";
+import { User } from "#core/models/User";
 import { Language } from "#core/models/Language";
 import { ItemList } from "#core/types/Items";
 import { InvestmentList } from "#core/types/Investments";
@@ -28,6 +28,17 @@ export function assertAuthenticated(context: GraphQLContext): AuthUser {
 		});
 	}
 	return context.user;
+}
+
+export async function assertVip(context: GraphQLContext): Promise<AuthUser> {
+	const user = assertAuthenticated(context);
+	const member = new User(user.userId);
+	if (!(await member.GetSimpleInfo(undefined, undefined, { skipGangLookup: true })) || !member.IsVip()) {
+		throw new GraphQLError("Acesso restrito a membros VIP.", {
+			extensions: { code: "FORBIDDEN" },
+		});
+	}
+	return user;
 }
 
 export type AdminActor = AuthUser & {

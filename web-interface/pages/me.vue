@@ -187,7 +187,10 @@ onUnmounted(() => {
 				</div>
 			</BaseCard>
 
-			<BaseCard title="Modo de amizade">
+			<BaseCard
+				v-if="auth.user.value?.isVip"
+				title="Modo de amizade"
+			>
 				<p v-if="player">
 					{{ player.friendshipMode === "PEACEFUL" ? "Pacífica" : "Agressiva" }}
 				</p>

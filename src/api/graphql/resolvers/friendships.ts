@@ -1,5 +1,5 @@
 import { Friendship } from "#core/models/Friendship";
-import { assertAuthenticated } from "./helpers";
+import { assertVip } from "./helpers";
 import type { ResolverFn } from "./helpers";
 
 export const friendshipResolvers: {
@@ -8,13 +8,13 @@ export const friendshipResolvers: {
 } = {
 	Query: {
 		myFriendships: async (_: unknown, __: unknown, context) => {
-			const { userId } = assertAuthenticated(context);
+			const { userId } = await assertVip(context);
 			return await Friendship.GetList(userId);
 		},
 	},
 	Mutation: {
 		setUserIgnored: async (_: unknown, args: { userId: string; ignored: boolean }, context) => {
-			const { userId } = assertAuthenticated(context);
+			const { userId } = await assertVip(context);
 			const result = await Friendship.SetIgnored(userId, args.userId, args.ignored);
 			const messages = {
 				IGNORED: "Jogador ignorado. A amizade não foi alterada.",
@@ -30,7 +30,7 @@ export const friendshipResolvers: {
 			};
 		},
 		sendFriendRequest: async (_: unknown, args: { userId: string }, context) => {
-			const { userId } = assertAuthenticated(context);
+			const { userId } = await assertVip(context);
 			const result = await Friendship.SendRequest(userId, args.userId);
 			const messages = {
 				CREATED: "Solicitação de amizade enviada.",
@@ -47,7 +47,7 @@ export const friendshipResolvers: {
 			args: { requestId: string; action: "ACCEPT" | "REJECT" | "CANCEL" },
 			context,
 		) => {
-			const { userId } = assertAuthenticated(context);
+			const { userId } = await assertVip(context);
 			const requestId = Number(args.requestId);
 			if (!Number.isSafeInteger(requestId) || requestId <= 0) {
 				return { success: false, message: "Solicitação inválida." };
@@ -63,14 +63,14 @@ export const friendshipResolvers: {
 			return { success: result === "ACCEPTED" || result === "REMOVED", message: messages[result] };
 		},
 		removeFriendship: async (_: unknown, args: { userId: string }, context) => {
-			const { userId } = assertAuthenticated(context);
+			const { userId } = await assertVip(context);
 			const result = await Friendship.Remove(userId, args.userId);
 			return result === "REMOVED"
 				? { success: true, message: "Amizade desfeita." }
 				: { success: false, message: "Amizade não encontrada." };
 		},
 		setFriendshipMode: async (_: unknown, args: { mode: "PEACEFUL" | "AGGRESSIVE" }, context) => {
-			const { userId } = assertAuthenticated(context);
+			const { userId } = await assertVip(context);
 			const result = await Friendship.SetMode(userId, args.mode);
 			if (result.status === "LOCKED") {
 				const date = result.unlocksAt.toLocaleString("pt-BR", { timeZone: "UTC" });

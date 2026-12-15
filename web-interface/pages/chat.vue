@@ -28,7 +28,7 @@ import {
 import { readSseData } from "~/utils/readSseData";
 
 definePageMeta({
-	middleware: "auth",
+	middleware: ["auth", "vip"],
 });
 
 useHead({

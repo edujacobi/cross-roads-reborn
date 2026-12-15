@@ -1,6 +1,6 @@
 import { GraphQLError } from "graphql";
 import { Chat } from "#core/models/Chat";
-import { assertAdmin, assertAuthenticated, assertCanWrite } from "./helpers";
+import { assertAdmin, assertCanWrite, assertVip } from "./helpers";
 import type { ResolverFn } from "./helpers";
 import type { ChatMessageScope, ChatReportStatus } from "#core/database/Social";
 
@@ -19,17 +19,17 @@ export const chatResolvers: {
 			args: { scope: ChatMessageScope; targetId?: string; beforeId?: string; limit?: number },
 			context,
 		) => {
-			const { userId } = assertAuthenticated(context);
+			const { userId } = await assertVip(context);
 			const beforeId = args.beforeId === undefined ? undefined : parseId(args.beforeId);
 			if (args.beforeId !== undefined && beforeId === null) return null;
 			return await Chat.GetMessages(userId, args.scope, args.targetId, beforeId ?? undefined, args.limit);
 		},
 		myPrivateChats: async (_: unknown, __: unknown, context) => {
-			const { userId } = assertAuthenticated(context);
+			const { userId } = await assertVip(context);
 			return await Chat.GetPrivateChats(userId);
 		},
 		chatUnreadCount: async (_: unknown, __: unknown, context) => {
-			const { userId } = assertAuthenticated(context);
+			const { userId } = await assertVip(context);
 			return await Chat.GetUnreadCount(userId);
 		},
 		chatReports: async (
@@ -47,7 +47,7 @@ export const chatResolvers: {
 			args: { scope: ChatMessageScope; targetId?: string; content: string; megaphone?: boolean },
 			context,
 		) => {
-			const { userId } = assertAuthenticated(context);
+			const { userId } = await assertVip(context);
 			const result = await Chat.SendMessage(userId, args.scope, args.targetId, args.content, args.megaphone ?? false);
 			switch (result.status) {
 			case "SENT":
@@ -72,7 +72,7 @@ export const chatResolvers: {
 			args: { scope: ChatMessageScope; targetId?: string },
 			context,
 		) => {
-			const { userId } = assertAuthenticated(context);
+			const { userId } = await assertVip(context);
 			const success = await Chat.MarkRead(userId, args.scope, args.targetId);
 			return {
 				success,
@@ -80,7 +80,7 @@ export const chatResolvers: {
 			};
 		},
 		reportChatMessage: async (_: unknown, args: { messageId: string; reason: string }, context) => {
-			const { userId } = assertAuthenticated(context);
+			const { userId } = await assertVip(context);
 			const messageId = parseId(args.messageId);
 			if (messageId === null) return { success: false, message: "Mensagem inválida." };
 			const result = await Chat.ReportMessage(userId, messageId, args.reason);

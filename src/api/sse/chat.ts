@@ -10,6 +10,10 @@ export function registerChatRoute(app: FastifyInstance): void {
 async function handleChatStream(req: FastifyRequest, reply: FastifyReply): Promise<void> {
 	const user = await getSseUser(req, reply);
 	if (!user) return;
+	if (!user.IsVip()) {
+		await reply.status(403).send({ error: "Acesso restrito a membros VIP." });
+		return;
+	}
 
 	const sendEvent = openSseResponse(req, reply);
 	const unsubscribe = Chat.Subscribe(user.Id, event => {

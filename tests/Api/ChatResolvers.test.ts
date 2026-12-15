@@ -13,6 +13,7 @@ vi.mock("#core/models/Chat", () => ({
 
 import type { GraphQLContext } from "#api/types";
 import { Chat } from "#core/models/Chat";
+import { User } from "#core/models/User";
 import { chatResolvers } from "#api/graphql/resolvers/chat";
 
 function createContext(role: "DEVELOPER" | "MODERATOR" | "HELPER" | "PLAYER"): GraphQLContext {
@@ -42,6 +43,20 @@ describe("Chat GraphQL authorization", () => {
 			{},
 			{ messageId: "1", scope: "GLOBAL" },
 			helperContext,
+		)).rejects.toMatchObject({ extensions: { code: "FORBIDDEN" } });
+	});
+
+	it("blocks non-VIP members from chat queries", async () => {
+		vi.spyOn(User.prototype, "GetSimpleInfo").mockImplementation(async function(this: User) {
+			this.VipTime = null;
+			this.VipEternal = false;
+			return this;
+		});
+
+		await expect(chatResolvers.Query.chatMessages(
+			{},
+			{ scope: "GLOBAL" },
+			createContext("PLAYER"),
 		)).rejects.toMatchObject({ extensions: { code: "FORBIDDEN" } });
 	});
 

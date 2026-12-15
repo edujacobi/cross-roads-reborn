@@ -35,7 +35,7 @@ const requestTabs: { id: RequestTab; label: string }[] = [
 ];
 
 definePageMeta({
-	middleware: "auth",
+	middleware: ["auth", "vip"],
 });
 
 useHead({

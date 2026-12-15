@@ -80,7 +80,7 @@ const { result: friendshipsResult } = useQuery(
 	GetMyFriendshipsDocument,
 	{},
 	{
-		enabled: computed(() => Boolean(auth.token.value)),
+		enabled: computed(() => Boolean(auth.token.value) && Boolean(auth.user.value?.isVip)),
 		pollInterval: 30_000,
 	},
 );
@@ -89,7 +89,7 @@ const { result: chatUnreadResult } = useQuery(
 	GetChatUnreadCountDocument,
 	{},
 	{
-		enabled: computed(() => Boolean(auth.token.value)),
+		enabled: computed(() => Boolean(auth.token.value) && Boolean(auth.user.value?.isVip)),
 		pollInterval: 30_000,
 	},
 );
@@ -135,20 +135,24 @@ const navigationGroups = computed<NavigationGroup[]>(() => [
 				icon: Users,
 				activeRouteNames: ["users", "users-id"],
 			},
-			{
-				label: "Amigos",
-				to: { name: "friends" },
-				icon: BookUser,
-				activeRouteNames: ["friends"],
-				friendshipBadge: true,
-			},
-			{
-				label: "Chat",
-				to: { name: "chat" },
-				icon: MessagesSquare,
-				activeRouteNames: ["chat"],
-				chatBadge: true,
-			},
+			...(auth.user.value?.isVip
+				? [
+						{
+							label: "Amigos",
+							to: { name: "friends" },
+							icon: BookUser,
+							activeRouteNames: ["friends"],
+							friendshipBadge: true,
+						},
+						{
+							label: "Chat",
+							to: { name: "chat" },
+							icon: MessagesSquare,
+							activeRouteNames: ["chat"],
+							chatBadge: true,
+						},
+					]
+				: []),
 			{
 				label: "Rankings",
 				to: { name: "rankings" },

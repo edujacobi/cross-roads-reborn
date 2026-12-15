@@ -54,7 +54,7 @@ const {
 	GetMyFriendshipsDocument,
 	{},
 	{
-		enabled: isOtherUser,
+		enabled: computed(() => isOtherUser.value && Boolean(auth.user.value?.isVip)),
 		fetchPolicy: "cache-and-network",
 	},
 );
@@ -311,7 +311,7 @@ async function confirmUnfriend() {
 				/>
 			</template>
 			<BaseButton
-				v-if="isOtherUser"
+				v-if="isOtherUser && auth.user.value?.isVip"
 				:variant="acceptedFriendship ? 'danger' : 'secondary'"
 				:disabled="friendshipsLoading || !!friendshipsError || friendshipActionLoading || !!outgoingFriendRequest"
 				@click="handleFriendAction"

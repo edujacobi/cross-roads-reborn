@@ -153,6 +153,7 @@ async function refreshUserDetails() {
 			aria-label="Ações sociais"
 		>
 			<BaseButton
+				v-if="auth.user.value?.isVip"
 				:to="`/chat?scope=PRIVATE&userId=${userId}`"
 				variant="secondary"
 			>
