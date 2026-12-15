@@ -71,7 +71,7 @@ let pinExpiryTimer: ReturnType<typeof setTimeout> | null = null;
 let scrollHeightBeforeOlder: number | null = null;
 let shouldFollowLatest = true;
 let lastCompositionEndAt: number | null = null;
-const MAX_LENGTH = 1_000;
+const MAX_LENGTH = 280;
 
 const targetId = computed(() => {
 	if (scope.value === ChatScope.Gang) return auth.user.value?.gangId?.toString();

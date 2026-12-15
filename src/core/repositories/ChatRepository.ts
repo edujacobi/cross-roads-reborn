@@ -120,7 +120,7 @@ async function getVisibleMessage(
 		});
 		if (!membership || message.createdAt < membership.joinedAt) return null;
 	}
-	else if (message.scope === "PRIVATE" && message.conversationKey.split(":").slice(1).includes(userId) === false) {
+	else if (message.scope === "PRIVATE" && !message.conversationKey.split(":").slice(1).includes(userId)) {
 		return null;
 	}
 	return message;
@@ -390,7 +390,7 @@ export class ChatRepository {
 		promote: boolean,
 	): Promise<ChatSendResult> {
 		const cleanContent = content.trim();
-		if (!cleanContent || cleanContent.length > 1_000 || (promote && scope !== "GLOBAL")) {
+		if (!cleanContent || cleanContent.length > 280 || (promote && scope !== "GLOBAL")) {
 			return { status: "INVALID_MESSAGE" };
 		}
 		const conversationKey = getConversationKey(userId, scope, targetId);
@@ -407,8 +407,7 @@ export class ChatRepository {
 					const membership = await GangMembers.findOne({
 						where: { userId, gangId: Number(targetId) },
 						transaction,
-					},
-					);
+					});
 					if (!membership) return { status: "NOT_AUTHORIZED" };
 				}
 				else if (scope === "PRIVATE" && targetId) {
