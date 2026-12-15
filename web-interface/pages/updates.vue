@@ -133,7 +133,12 @@ onMounted(loadUpdates);
 				<template #actions>
 					<p class="updates-page__update-date">{{ update.date }}</p>
 				</template>
-				<p class="updates-page__update-comment">{{ update.comment }}</p>
+				<p
+					v-if="update.comment"
+					class="updates-page__update-comment"
+				>
+					{{ update.comment }}
+				</p>
 				<div
 					v-for="(section, idx) in update.sections"
 					:key="idx"
@@ -150,7 +155,13 @@ onMounted(loadUpdates);
 						/>
 						<h3 class="updates-page__section-title">{{ section.title }}</h3>
 					</div>
-					<p class="updates-page__section-description">{{ section.description }}</p>
+					<p
+						v-for="(paragraph, paragraphIndex) in section.description.split(/\r?\n/).filter(Boolean)"
+						:key="paragraphIndex"
+						class="updates-page__section-description"
+					>
+						{{ paragraph }}
+					</p>
 				</div>
 			</BaseCard>
 		</div>
@@ -220,17 +231,20 @@ onMounted(loadUpdates);
 
 	&__section-title {
 		margin: 0;
-		font-size: $font-size-14;
+		font-size: $font-size-16;
 		font-weight: $font-weight-semibold;
 		color: $text-primary;
 	}
 
 	&__section-description {
-		margin: 0;
+		margin-top: $spacing-md;
 		font-size: $font-size-14;
 		color: $text-secondary;
 		line-height: 1.7;
-		white-space: pre-line;
+	}
+
+	&__section-description + &__section-description {
+		margin-top: $spacing-md;
 	}
 }
 </style>

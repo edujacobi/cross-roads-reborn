@@ -1,0 +1,37 @@
+{
+	"version": "1.0.16",
+	"title": "Golpes, novas funcionalidades e correções",
+	"date": "15/12/2026",
+	"sections": [
+		{
+			"title": "Cassino - Cara ou Coroa",
+			"description": "O tempo para apostar novamente no Cara ou Coroa foi reduzido de 10 para 7 segundos.",
+			"imageUrl": "/images/situations/casino.png"
+		},
+		{
+			"title": "Golpes",
+			"description": "O tempo procurado após um golpe bem-sucedido passou de 45 para 60 minutos.\nApós falha, o tempo preso passou de 4–5 para 3–5 horas nas missões secundárias e de 8–10 para 5–7 horas na missão principal.\nAs regras antigas que aumentavam em 15% o tempo procurado de Ladrões e reduziam em 15% o de Advogados foram removidas. Elas se aplicavam às missões secundárias e à missão principal.\nMendigos não contribuem mais com 10% menos ATK, e Assassinos não contribuem mais com 10% mais ATK na missão principal. A classe Assassino existe no código, mas não é selecionável.\nO valor roubado reduzido por Empresários agora é considerado ao concluir a missão principal com sucesso.",
+			"imageUrl": "/images/ui_elements/CentralBank.png"
+		},
+		{
+			"title": "Top Gangue S4",
+			"description": "Os jogadores da Godsent que haviam ficado sem a insígnia Top Gangue da temporada 4 receberam a badge novamente. Ela ficará fora de ordem em relação às demais, pois não existia no sistema de insígnias atual.",
+			"imageUrl": "/images/badges/S_Top1Gang.png"
+		},
+		{
+			"title": "Amizades",
+			"description": "Funcionalidade VIP disponível durante 15 dias. Adicione amigos, escolha o tipo de amizade e evite acidentes.\nCada jogador pode ter até 25 amigos; VIPs podem ter mais 25, totalizando 50.\nEscolha entre amizade Agressiva ou Pacífica. Se um dos amigos escolher o modo Pacífico, os dois não poderão se atacar por roubo ou espancamento; ações de Gangue continuam possíveis.\nO modo de amizade pode ser alterado a cada 24 horas. Desfazer uma amizade cria uma proteção de 12 horas caso um dos jogadores estivesse no modo Pacífico.",
+			"imageUrl": "/images/badges/vip.png"
+		},
+		{
+			"title": "Chat",
+			"description": "Funcionalidade VIP disponível durante 15 dias. Converse nos canais Global, Gangue e Privado e ignore jogadores para ocultar as mensagens deles.\nDestaque uma mensagem no chat Global com um Megafone por 50 Moedas Especiais. A mensagem fica fixada por 24 horas e somente uma pode ficar fixada por vez. Se outra pessoa usar um Megafone, a mensagem dela passa a ficar fixada; ambas continuam em destaque no chat.\nVocê também pode reportar mensagens que violem a constituição. As mensagens são apagadas após 30 dias e não podem ser editadas ou apagadas pelos usuários.",
+			"imageUrl": "/images/badges/vip.png"
+		},
+		{
+			"title": "Correções",
+			"description": "Corrigido o Capanga aparecendo como ativo após o contrato ser finalizado.\nCorrigido um toast de erro ao retornar do segundo plano.\nCorrigidas imagens ausentes de insígnias depreciadas.\nCorrigida a área de clique da primeira e da última notificação na página de notificações.\nCorrigida a conversão de timestamps do Discord para texto legível, como <t:123456:f> para 26 de maio de 2026 às 20:19.\nCorrigido o campo de texto empurrando os botões para fora da tela no Cassino.",
+			"imageUrl": "/images/badges/BugCatcher.png"
+		}
+	]
+}
