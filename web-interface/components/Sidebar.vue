@@ -93,13 +93,20 @@ const { result: chatUnreadResult } = useQuery(
 		pollInterval: 30_000,
 	},
 );
-const chatUnreadCount = computed(() => chatUnreadResult.value?.chatUnreadCount ?? 0);
+const chatUnreadCounts = computed(() => chatUnreadResult.value?.chatUnreadCount ?? { global: 0, gang: 0, private: 0 });
 
 function getItemBadgeCount(item: { notificationBadge?: boolean; friendshipBadge?: boolean; chatBadge?: boolean }) {
 	if (item.notificationBadge) return unreadCount.value;
 	if (item.friendshipBadge) return incomingFriendRequestCount.value;
-	if (item.chatBadge) return chatUnreadCount.value;
+	if (item.chatBadge) return chatUnreadCounts.value.private;
 	return 0;
+}
+
+function getChatDotClass(item: { chatBadge?: boolean }) {
+	if (!item.chatBadge || chatUnreadCounts.value.private > 0) return null;
+	if (chatUnreadCounts.value.gang > 0) return "sidebar__nav-item-dot--green";
+	if (chatUnreadCounts.value.global > 0) return "sidebar__nav-item-dot--gray";
+	return null;
 }
 
 const { result: blackMarketResult } = useQuery(GetBlackMarketOpenDocument);
@@ -463,7 +470,7 @@ const user = computed(() => {
 
 
 					]"
-					:aria-label="getItemBadgeCount(item) ? `${item.label}, ${getItemBadgeCount(item)} não lidas` : item.label"
+					:aria-label="getItemBadgeCount(item) ? `${item.label}, ${getItemBadgeCount(item)} não lidas` : getChatDotClass(item) ? `${item.label}, novas mensagens` : item.label"
 					:data-popover-text="isCollapsed ? item.label : undefined"
 					data-popover-direction="right"
 				>
@@ -482,6 +489,12 @@ const user = computed(() => {
 						>
 							{{ getItemBadgeCount(item) }}
 						</span>
+						<span
+							v-else-if="getChatDotClass(item)"
+							class="sidebar__nav-item-dot"
+							:class="getChatDotClass(item)"
+							aria-hidden="true"
+						/>
 						<span
 							v-if="item.hasNewBadge && hasNew"
 							class="sidebar__nav-item-badge sidebar__nav-item-badge--badge-red"
@@ -772,6 +785,23 @@ const user = computed(() => {
 			&--blackmarket {
 				background-color: $color-success;
 				box-shadow: 0 0 16px 0 $color-success;
+			}
+		}
+
+		.sidebar__nav-item-dot {
+			width: 8px;
+			height: 8px;
+			margin-left: auto;
+			border-radius: $radius-full;
+			flex-shrink: 0;
+
+			&--green {
+				background-color: $color-success;
+				box-shadow: 0 0 8px 0 $color-success;
+			}
+
+			&--gray {
+				background-color: $text-muted;
 			}
 		}
 	}

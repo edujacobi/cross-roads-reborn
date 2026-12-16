@@ -19,6 +19,7 @@ import {
 	DeleteChatMessageDocument,
 	GetChatMessagesDocument,
 	type GetChatMessagesQuery,
+	GetChatUnreadCountDocument,
 	GetMyPrivateChatsDocument,
 	MarkChatReadDocument,
 	ReportChatMessageDocument,
@@ -108,6 +109,22 @@ const {
 });
 const { mutate: sendChatMessage, loading: sending } = useMutation(SendChatMessageDocument);
 const { mutate: markChatRead } = useMutation(MarkChatReadDocument);
+const { result: chatUnreadResult, refetch: refetchChatUnread } = useQuery(
+	GetChatUnreadCountDocument,
+	{},
+	{
+		enabled: computed(() => Boolean(auth.token.value) && Boolean(auth.user.value?.isVip)),
+		pollInterval: 30_000,
+	},
+);
+const chatUnreadCounts = computed(() => chatUnreadResult.value?.chatUnreadCount ?? { global: 0, gang: 0, private: 0 });
+
+function hasUnreadForScope(channelScope: ChatScope) {
+	if (channelScope === ChatScope.Global) return chatUnreadCounts.value.global > 0;
+	if (channelScope === ChatScope.Gang) return chatUnreadCounts.value.gang > 0;
+	if (channelScope === ChatScope.Private) return chatUnreadCounts.value.private > 0;
+	return false;
+}
 const { mutate: reportChatMessage, loading: reporting } = useMutation(ReportChatMessageDocument);
 const { mutate: deleteChatMessage, loading: deleting } = useMutation(DeleteChatMessageDocument);
 const { mutate: setUserIgnored, loading: ignoring } = useMutation(SetUserIgnoredDocument);
@@ -135,6 +152,7 @@ watch(
 		shouldFollowLatest = true;
 		megaphone.value = false;
 		revealedMessageIds.value = new Set();
+		if (canLoadMessages.value) void refetch();
 	},
 );
 
@@ -192,6 +210,7 @@ async function markCurrentChatRead() {
 		const response = await markChatRead({ scope: scope.value, targetId: targetId.value });
 		const result = response?.data?.markChatRead;
 		if (!result?.success) showFeedback(false, result?.message ?? "Não foi possível marcar o chat como lido.");
+		else void refetchChatUnread();
 	} catch (caughtError: unknown) {
 		showFeedback(false, caughtError instanceof Error ? caughtError.message : String(caughtError));
 	}
@@ -542,6 +561,11 @@ onUnmounted(() => {
 						@click="scope = channel.value"
 					>
 						{{ channel.label }}
+						<span
+							v-if="hasUnreadForScope(channel.value)"
+							class="chat-page__channel-dot"
+							aria-hidden="true"
+						/>
 					</BaseButton>
 				</nav>
 			</template>
@@ -978,6 +1002,15 @@ onUnmounted(() => {
 		display: inline-flex;
 		flex-wrap: wrap;
 		gap: $spacing-sm;
+	}
+
+	&__channel-dot {
+		width: 8px;
+		height: 8px;
+		border-radius: $radius-full;
+		background-color: $color-danger;
+		box-shadow: 0 0 8px 0 $color-danger;
+		flex-shrink: 0;
 	}
 
 	&__hint {

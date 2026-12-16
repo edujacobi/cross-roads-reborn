@@ -1072,11 +1072,17 @@ export const typeDefs = /* GraphQL */ `
         total: Int!
     }
 
+    type ChatUnreadCounts {
+        global: Int!
+        gang: Int!
+        private: Int!
+    }
+
     type Query {
         myFriendships: FriendshipsPage!
         chatMessages(scope: ChatScope!, targetId: ID, beforeId: ID, limit: Int): ChatMessagesPage
         myPrivateChats: [PrivateChat!]!
-        chatUnreadCount: Int!
+        chatUnreadCount: ChatUnreadCounts!
         chatReports(limit: Int, offset: Int, status: ChatReportStatus): ChatReportPage!
         myNotifications(limit: Int = 25, offset: Int = 0, type: Int): NotificationHistoryPage!
         notificationUnreadCount: Int!

@@ -2132,7 +2132,11 @@ query GetMyPrivateChats {
 }
 
 query GetChatUnreadCount {
-	chatUnreadCount
+	chatUnreadCount {
+		global
+		gang
+		private
+	}
 }
 
 mutation SendChatMessage($scope: ChatScope!, $targetId: ID, $content: String!, $megaphone: Boolean) {

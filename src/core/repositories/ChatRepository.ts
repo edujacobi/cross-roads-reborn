@@ -188,8 +188,14 @@ async function toMessageViews(messages: ChatMessages[], viewerId?: string): Prom
 	});
 }
 
+export interface ChatUnreadCounts {
+	global: number;
+	gang: number;
+	private: number;
+}
+
 export class ChatRepository {
-	static async GetUnreadCount(userId: string): Promise<number> {
+	static async GetUnreadCount(userId: string): Promise<ChatUnreadCounts> {
 		const ignoredUserIds = await SocialRepository.GetIgnoredUserIds(userId);
 		const senderCondition = ignoredUserIds.length
 			? { [Op.and]: [{ [Op.ne]: userId }, { [Op.notIn]: ignoredUserIds }] }
@@ -252,7 +258,11 @@ export class ChatRepository {
 				},
 			})
 			: 0;
-		return globalUnread + gangUnread + privateUnread;
+		return {
+			global: globalUnread,
+			gang: gangUnread,
+			private: privateUnread,
+		};
 	}
 
 	static async GetMessages(

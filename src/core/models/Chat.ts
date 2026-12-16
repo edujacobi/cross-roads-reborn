@@ -9,6 +9,7 @@ import {
 	type ChatReportPageView,
 	type ChatReportReference,
 	type ChatSendResult,
+	type ChatUnreadCounts,
 	type PrivateChatView,
 } from "#core/repositories/ChatRepository";
 import type { ChatMessageScope, ChatMessages } from "#core/database/Social";
@@ -97,7 +98,7 @@ export class Chat {
 		return await ChatRepository.GetPrivateChats(userId);
 	}
 
-	static async GetUnreadCount(userId: string): Promise<number> {
+	static async GetUnreadCount(userId: string): Promise<ChatUnreadCounts> {
 		return await ChatRepository.GetUnreadCount(userId);
 	}
 
