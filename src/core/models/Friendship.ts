@@ -2,6 +2,11 @@ import { addDays } from "date-fns";
 import type { FriendshipMode } from "#core/database/Social";
 import { SocialRepository } from "#core/repositories/SocialRepository";
 
+function serializeDate(date: Date | string | null | undefined): string | null {
+	if (date == null) return null;
+	return (date instanceof Date ? date : new Date(date)).toISOString();
+}
+
 export interface FriendshipList {
 	mode: FriendshipMode;
 	modeUnlocksAt: string | null;
@@ -70,7 +75,7 @@ export class Friendship {
 			modeUnlocksAt: settings?.friendshipModeChangedAt
 				? addDays(settings.friendshipModeChangedAt, 7).toISOString()
 				: null,
-			lastWebSeenAt: settings?.lastWebSeenAt?.toISOString() ?? null,
+			lastWebSeenAt: serializeDate(settings?.lastWebSeenAt),
 			...capacity,
 			friends: accepted.map(friend => ({
 				userId: friend.userAId === userId ? friend.userBId : friend.userAId,
@@ -78,7 +83,7 @@ export class Friendship {
 				avatarUrl: summaries.get(friend.userAId === userId ? friend.userBId : friend.userAId)?.avatarUrl ?? null,
 				avatarDecoration: summaries.get(friend.userAId === userId ? friend.userBId : friend.userAId)?.avatarDecoration ?? "default",
 				friendshipMode: summaries.get(friend.userAId === userId ? friend.userBId : friend.userAId)?.friendshipMode ?? "PEACEFUL",
-				lastWebSeenAt: summaries.get(friend.userAId === userId ? friend.userBId : friend.userAId)?.lastWebSeenAt?.toISOString() ?? null,
+				lastWebSeenAt: serializeDate(summaries.get(friend.userAId === userId ? friend.userBId : friend.userAId)?.lastWebSeenAt),
 				acceptedAt: friend.acceptedAt?.toISOString() ?? null,
 			})),
 			incoming: pending.filter(request => request.recipientId === userId).map(request => ({

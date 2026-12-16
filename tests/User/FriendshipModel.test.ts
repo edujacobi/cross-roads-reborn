@@ -62,4 +62,22 @@ describe("Friendship list GraphQL shape", () => {
 			nickname: "Outgoing",
 		});
 	});
+
+	it("serializes last-seen timestamps returned as strings", async () => {
+		const lastSeenAt = "2026-12-03T10:00:00.000Z";
+		vi.mocked(SocialRepository.GetSettings).mockResolvedValue({ lastWebSeenAt: lastSeenAt } as never);
+		vi.mocked(SocialRepository.GetFriendships).mockImplementation(async (_userId, status) =>
+			status === "ACCEPTED"
+				? [{ userAId: "viewer", userBId: "friend", acceptedAt: null }] as never
+				: [],
+		);
+		vi.mocked(SocialRepository.GetUserSocialSummaries).mockResolvedValue([
+			{ userId: "friend", lastWebSeenAt: lastSeenAt },
+		] as never);
+
+		const page = await Friendship.GetList("viewer");
+
+		expect(page.lastWebSeenAt).toBe(lastSeenAt);
+		expect(page.friends[0]?.lastWebSeenAt).toBe(lastSeenAt);
+	});
 });

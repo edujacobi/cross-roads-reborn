@@ -13,6 +13,7 @@ import BaseSelector, { type SelectorOption } from "~/components/ui/BaseSelector.
 import BaseTable from "~/components/ui/BaseTable.vue";
 import BaseTableFooter from "~/components/ui/BaseTableFooter.vue";
 import BaseTableSkeleton from "~/components/ui/BaseTableSkeleton.vue";
+import PageTitle from "~/components/ui/PageTitle.vue";
 import { useFallbackUserImage } from "~/composables/useFallbackImage";
 import { type ImagePath, imagePaths } from "~/constants/imagePaths";
 import { GetTopGangsDocument, GetTopUsersDocument, UserRanking } from "~/graphql/generated";
@@ -222,17 +223,9 @@ function nextPage() {
 
 <template>
 	<main class="rankings-page">
-		<section class="page-title-row">
-			<div>
-				<h1 class="page-title">Rankings</h1>
-				<p class="page-subtitle text-secondary">Veja os melhores jogadores em cada categoria</p>
-			</div>
-		</section>
-
-		<BaseCard
-			:title="`Top ${activeRanking.label}`"
-			no-padding-x
-			no-padding-y
+		<PageTitle
+			title="Rankings"
+			subtitle="Veja os melhores jogadores em cada categoria"
 		>
 			<template #actions>
 				<BaseSelector
@@ -244,6 +237,13 @@ function nextPage() {
 					@update:model-value="onRankingChange"
 				/>
 			</template>
+		</PageTitle>
+
+		<BaseCard
+			:title="`Top ${activeRanking.label}`"
+			no-padding-x
+			no-padding-y
+		>
 			<BaseTableSkeleton
 				v-if="loading"
 				:rows="pageSize"

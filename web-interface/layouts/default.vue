@@ -71,14 +71,20 @@ import Sidebar from "~/components/Sidebar.vue";
 .page-content {
 	flex: 1;
 	overflow-y: auto;
-	padding: $spacing-lg;
 	@include scrollbar-custom;
+
+	&:not(:has(.chat-page)){
+		padding: $spacing-lg;
+	}
 
 	// ponytail: compact padding on mobile
 	@media (max-width: $bp-tablet) {
-		padding: $spacing-md;
 		overflow-y: visible;
 		margin-bottom: 5rem;
+
+		&:not(:has(.chat-page)){
+			padding: $spacing-md;
+		}
 	}
 }
 </style>

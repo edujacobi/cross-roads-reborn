@@ -2,17 +2,17 @@
 	setup
 	lang="ts"
 >
-import { Eye, EyeOff, Flag, Megaphone, Pin, Send, Trash, UserRoundX } from "@lucide/vue";
+import { Eye, EyeOff, Flag, Megaphone, Send, Trash, UserRoundX } from "@lucide/vue";
 import { useMutation, useQuery } from "@vue/apollo-composable";
 import { onMounted, onUnmounted } from "vue";
 import SpecialShopIcon from "~/components/icons/SpecialShopIcon.vue";
 import UserPicture from "~/components/UserPicture.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
-import BaseCard from "~/components/ui/BaseCard.vue";
 import BaseEmptyState from "~/components/ui/BaseEmptyState.vue";
 import BaseErrorState from "~/components/ui/BaseErrorState.vue";
 import BaseModal from "~/components/ui/BaseModal.vue";
 import BaseSkeleton from "~/components/ui/BaseSkeleton.vue";
+import PageTitle from "~/components/ui/PageTitle.vue";
 import { useFallbackUserImage } from "~/composables/useFallbackImage";
 import {
 	ChatScope,
@@ -133,10 +133,6 @@ const activePinMessage = computed(
 	() => messages.value.find((message) => message.id === activePin.value?.messageId) ?? null,
 );
 const privateChats = computed(() => privateChatsQueryResult.value?.myPrivateChats ?? []);
-const activePrivateChat = computed(() => privateChats.value.find((chat) => chat.userId === targetId.value) ?? null);
-const activePrivateChatName = computed(
-	() => activePrivateChat.value?.nickname ?? (targetId.value ? `Jogador ${targetId.value}` : ""),
-);
 const deleteTarget = ref<ChatMessage | null>(null);
 const isDeleteDialogOpen = ref(false);
 
@@ -534,20 +530,15 @@ onUnmounted(() => {
 
 <template>
 	<main class="chat-page">
-		<BaseErrorState
-			v-if="error"
-			title="Não foi possível carregar o chat"
-			description="Tente novamente quando a conexão estiver disponível."
-		/>
-
-		<BaseCard
-			v-else
-			class="chat-page__card"
-			:title="scope === ChatScope.Global ? 'Chat global'
-					: scope === ChatScope.Gang ? 'Chat da gangue'
-					: 'Mensagem privada'"
+		<PageTitle
+			:title="scope === ChatScope.Global ? 'Chat global' :
+			scope === ChatScope.Gang ? 'Chat da gangue' :
+			'Mensagem privada'"
 		>
-			<template #actions>
+			<template
+				#actions
+				v-if="!error"
+			>
 				<nav
 					class="chat-page__channels"
 					aria-label="Canais de conversa"
@@ -569,27 +560,35 @@ onUnmounted(() => {
 					</BaseButton>
 				</nav>
 			</template>
+		</PageTitle>
+		<BaseErrorState
+			v-if="error"
+			title="Não foi possível carregar o chat"
+			description="Tente novamente quando a conexão estiver disponível."
+		/>
+
+		<section
+			v-else
+			class="chat-page__container"
+		>
+			<header class="chat-page__header"></header>
 
 			<aside
 				v-if="activePin && scope === ChatScope.Global"
 				class="chat-page__pin"
-				aria-label="Mensagem em destaque"
+				aria-label="Megafone em destaque"
 			>
-				<strong>
-					<Pin :size="16" />
-					Mensagem fixada
-				</strong>
 				<div class="chat-page__pin-content">
 					<p v-if="!activePinMessage || !isMessageHidden(activePinMessage)">
-						{{ activePinMessage?.content ?? "A mensagem em destaque está carregando." }}
+						{{ activePinMessage?.content ?? "O Megafone em destaque está carregando." }}
 					</p>
-					<p v-else>Mensagem de jogador ignorado.</p>
+					<p v-else>Megafone de jogador ignorado.</p>
 					<BaseButton
 						v-if="activePinMessage?.isIgnored"
 						size="sm"
 						variant="ghost"
 						no-text
-						:aria-label="isMessageHidden(activePinMessage) ? 'Mostrar mensagem fixada' : 'Ocultar mensagem fixada'"
+						:aria-label="isMessageHidden(activePinMessage) ? 'Mostrar Megafone fixado' : 'Ocultar Megafone fixado'"
 						:aria-pressed="!isMessageHidden(activePinMessage)"
 						@click="toggleMessageVisibility(activePinMessage)"
 					>
@@ -605,7 +604,21 @@ onUnmounted(() => {
 						/>
 					</BaseButton>
 				</div>
-				<time :datetime="activePin.expiresAt">Fixada até {{ formatChatDate(activePin.expiresAt) }}</time>
+				<footer>
+					<Megaphone
+						:size="14"
+						aria-hidden="true"
+					/>
+					Megafone de
+					<NuxtLink
+						:to="`/users/${activePinMessage?.senderId}`"
+						class="chat-page__pin-sender"
+					>
+						{{ activePinMessage?.senderNickname ?? `Jogador ${activePinMessage?.senderId ?? "desconhecido"}` }}
+					</NuxtLink>
+					fixado
+					<time :datetime="activePin.expiresAt"> até {{ formatChatDate(activePin.expiresAt) }}</time>.
+				</footer>
 			</aside>
 
 			<section class="chat-page__conversation">
@@ -672,22 +685,6 @@ onUnmounted(() => {
 				</aside>
 
 				<div class="chat-page__conversation-main">
-					<header
-						v-if="scope === ChatScope.Private && targetId"
-						class="chat-page__private-header"
-					>
-						<UserPicture
-							:image-url="activePrivateChat?.avatarUrl ?? useFallbackUserImage(targetId)"
-							:decoration="activePrivateChat?.avatarDecoration ?? 'default'"
-							alt=""
-							:width="36"
-							:height="36"
-							:lazy="true"
-							image-class="member-avatar"
-						/>
-						<strong>{{ activePrivateChatName }}</strong>
-					</header>
-
 					<BaseButton
 						v-if="hasMore"
 						variant="secondary"
@@ -930,7 +927,7 @@ onUnmounted(() => {
 					</p>
 				</div>
 			</section>
-		</BaseCard>
+		</section>
 
 		<BaseModal
 			v-model:open="isReportDialogOpen"
@@ -992,10 +989,29 @@ onUnmounted(() => {
 @use "~/assets/scss/mixins" as *;
 
 .chat-page {
-	height: calc(100dvh - $spacing-xl);
+	display: flex;
+	flex-direction: column;
+	height: 100dvh;
+	min-block-size: 0;
 
-	&__card {
-		block-size: 100%;
+	&__container {
+		display: flex;
+		flex: 1 1 0;
+		flex-direction: column;
+		min-inline-size: 0;
+		min-block-size: 0;
+		border-top: 1px solid $border-subtle;
+	}
+
+	:deep(.page-title-row){
+		padding: $spacing-lg;
+	}
+
+	&__title {
+		margin: 0;
+		font-size: $font-size-18;
+		font-weight: $font-weight-bold;
+		color: $text-primary;
 	}
 
 	&__channels {
@@ -1019,14 +1035,6 @@ onUnmounted(() => {
 		font-size: $font-size-14;
 	}
 
-	&__card :deep(.base-card__body) {
-		display: flex;
-		flex-direction: column;
-		gap: 0;
-		min-block-size: 0;
-		padding: 0;
-	}
-
 	&__conversation {
 		display: flex;
 		flex: 1 1 0;
@@ -1041,7 +1049,7 @@ onUnmounted(() => {
 		gap: $spacing-sm;
 		min-inline-size: 0;
 		min-block-size: 0;
-		padding: $spacing-sm;
+		padding: $spacing-md;
 		border-inline-end: 1px solid $border-subtle;
 		background: $bg-card;
 
@@ -1145,22 +1153,6 @@ onUnmounted(() => {
 		min-block-size: 0;
 	}
 
-	&__private-header {
-		display: flex;
-		align-items: center;
-		gap: $spacing-sm;
-		min-block-size: 3.5rem;
-		padding: $spacing-sm $spacing-md;
-		border-bottom: 1px solid $border-subtle;
-
-		strong {
-			min-inline-size: 0;
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-		}
-	}
-
 	&__status {
 		display: flex;
 		align-items: center;
@@ -1180,19 +1172,28 @@ onUnmounted(() => {
 	}
 
 	&__pin {
-		padding: $spacing-md;
-		border: 1px solid #d6aa46;
-		background: color-mix(in srgb, #d6aa46 12%, transparent);
-		color: #f0c65c;
+		padding: $spacing-md $spacing-lg;
+		border-bottom: 1px solid $border-subtle;
+		background-color: $bg-card-hover;
+		color: $text-secondary;
 
-		p {
-			margin: $spacing-xs 0;
-			font-size: 1.2rem;
-			font-weight: 700;
-			overflow-wrap: anywhere;
+		svg {
+			vertical-align: -2px;
+			margin-right: $spacing-xs;
 		}
 
-		time {
+		p {
+			font-weight: $font-weight-semibold;
+			overflow-wrap: anywhere;
+			overflow: hidden;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+		}
+
+		footer {
+			margin-top: $spacing-md;
 			font-size: $font-size-12;
 		}
 	}
@@ -1223,7 +1224,7 @@ onUnmounted(() => {
 		grid-template-columns: 2.5rem minmax(0, 1fr);
 		align-items: start;
 		gap: $spacing-sm;
-		padding: $spacing-sm $spacing-md $spacing-md $spacing-md;
+		padding: $spacing-sm $spacing-lg $spacing-md $spacing-lg;
 		font-size: $font-size-14;
 		transition: background-color $transition-fast ease;
 		overflow-wrap: anywhere;
@@ -1369,6 +1370,7 @@ onUnmounted(() => {
 		footer {
 			display: flex;
 			justify-content: space-between;
+			align-items: center;
 			gap: $spacing-sm
 		}
 	}
